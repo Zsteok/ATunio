@@ -11,7 +11,8 @@ function decodeCards(input,local=false){
  const list=Array.isArray(data)?data:data?.cards
  const own=local||data?.app==='ATunio'
  if(!Array.isArray(list)||list.length>CARD_LIMIT||(!local&&!list.length))throw Error('Invalid cards')
- if(!local&&!Array.isArray(data)&&data.app!=null&&data.app!=='ATunio')throw Error('Unknown app')
+ // Earlier exports sometimes wrap the same card array with a source name.
+ // Only ATunio owns our version numbers and stable record identifiers.
  if(!local&&own&&data.version!=null&&data.version!==1)throw Error('Unknown backup version')
  // Existing dates remain readable after a flight west across midnight.
  const latest=local?'9998-12-31':today()

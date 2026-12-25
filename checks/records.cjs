@@ -57,6 +57,19 @@ const url = pathToFileURL('app/src/main/assets/index.html').href
     })
     assert.deepEqual(legacy,[true,5,true,75,0])
 
+    const wrapped=await run(()=>{
+      const data={app:'TTSERD',version:2,cards:[{...cards[0],name:'From previous app'}]}
+      restore(JSON.stringify(data))
+      callback()
+      const result=[cards.length,cards.at(-1).name,cards.at(-1).id!==data.cards[0].id]
+      restore(JSON.stringify(data))
+      result.push(layer.hidden)
+      revert()
+      result.push(cards.length)
+      return result
+    })
+    assert.deepEqual(wrapped,[6,'From previous app',true,true,5])
+
     // All malformed batches must be rejected atomically, with no native write.
     const invalid = await run(()=>{
       const good={...cards[0],name:'New record'}

@@ -45,7 +45,7 @@ ATunio calculates the next deadline from the last qualifying activity and the re
 - The manifest requests only notification and boot broadcast permissions. The APK bundles its web assets and has no internet permission, account service or analytics SDK
 - Records are stored locally. Masking restricts phone display and phone searches to the last four digits. The editor and backup still contain the original number
 - **JSON backups are plain text** and include complete phone numbers, notes and history. Export before uninstalling, clearing app data or changing signing keys. Keep backups private and out of public repositories
-- Choose a file up to 2 MiB with Android’s document picker. The importer accepts version 1 ATunio backups and legacy card arrays. It validates the entire file and previews additions and duplicates. Local records take precedence when IDs match
+- Choose a file up to 2 MiB with Android’s document picker. The importer accepts version 1 ATunio backups, legacy card arrays and older objects containing a `cards` array. It validates the entire file and previews additions and duplicates. Local records take precedence when IDs match
 - If stored data cannot be parsed, the recovery screen offers an export of the original file. Save it before confirming replacement with a valid backup
 - A backup contains cards and history. Recheck notification access, reminder time and appearance on the new device
 

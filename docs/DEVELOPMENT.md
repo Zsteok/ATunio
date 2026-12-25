@@ -28,7 +28,7 @@ Windows PowerShell 使用 `.\gradlew.bat`，先将 `JAVA_HOME` 指向 JDK 17，�
 On Windows use `.\gradlew.bat` with JDK 17 and configure the Android SDK in Android Studio or via `ANDROID_HOME`
 
 - [JVM tests](../app/src/test/java/app/atunio/mobile) cover time-zone transitions, leap days, delayed alarms, channel availability, UTF-8 and the 2 MiB import limit
-- [Browser checks](../checks/run.cjs) cover record round trips, corrupted input, midnight rollover, pending drafts, search, localization, punctuation, lens motion, glass sampling, long presses, popup reversal and short viewports
+- [Browser checks](../checks/run.cjs) cover record round trips, corrupted input, midnight rollover, pending drafts, 1,750 seeded navigation steps, search, localization, punctuation, lens motion, glass sampling, long presses, popup reversal and short viewports
 - `node checks/screenshots.cjs` regenerates documentation images from fictional cards in isolated Chrome contexts
 
 ## 真机验证 · Device checks

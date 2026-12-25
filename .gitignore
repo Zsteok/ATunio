@@ -1,0 +1,40 @@
+# Android Studio, Gradle and local machine settings
+.gradle/
+.idea/
+.run/
+*.iml
+local.properties
+**/build/
+.externalNativeBuild/
+.cxx/
+captures/
+out/
+*.hprof
+*.apk
+*.aab
+*.apks
+*.idsig
+*.dex
+*.class
+
+# Signing files, credentials and exports
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+key.properties
+keystore.properties
+signing.properties
+.env
+.env.*
+ATunio-*.json
+*.ics
+
+# Local test results
+node_modules/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+Thumbs.db

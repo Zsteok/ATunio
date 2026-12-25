@@ -1,0 +1,20 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.atunio.mobile'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'app.atunio.mobile'
+        minSdk 26
+        targetSdk 35
+        versionCode 14
+        versionName '2.1.2'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}

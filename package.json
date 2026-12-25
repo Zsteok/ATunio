@@ -1,0 +1,17 @@
+{
+  "name": "atunio-checks",
+  "version": "2.1.2",
+  "private": true,
+  "description": "Isolated browser checks for the ATunio Android assets",
+  "license": "MIT",
+  "scripts": {
+    "test": "node checks/run.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "pngjs": "7.0.0"
+  }
+}

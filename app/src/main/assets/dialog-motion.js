@@ -66,7 +66,8 @@ const dialogMotion=(()=>{
   const x=source?source.left+source.width/2-box.left:box.width/2
   const y=source?source.top+source.height/2-box.top:box.height/2
   const limit=(v,m)=>Math.min(.9*m,Math.max(.1*m,v))
-  pivot=search?'calc(100% - 66px) 24px':limit(x,box.width)+'px '+limit(y,box.height)+'px'
+  // Anchor to the actual circular action in both narrow and wide layouts.
+  pivot=search?limit(x,box.width)+'px 22px':limit(x,box.width)+'px '+limit(y,box.height)+'px'
   sheet.style.transformOrigin=pivot
   startTransform=search?'translateY(-6px) scale(.936)':'scale(.923)'
   sheet.classList.add('arriving')

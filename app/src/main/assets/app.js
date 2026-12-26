@@ -28,9 +28,14 @@ function toast(s,reverse){
 }
 const layer=$('aside')
 const pageTouches=watchPageTouches(main,layer)
+const controls=watchControls()
 const motionOK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches && !!sheet.animate
 function finishExit(){
  if(!layer.classList.contains('leaving'))return
+ // A captured root cannot be hit-tested. Retire its snapshot before the
+ // controls under the sheet become available, including on rapid reopen.
+ transition?.skipTransition()
+ transition=null
  layer.hidden=true
  clearSearchRoom()
  viewBlocks.pause($('.sheet-body'))
@@ -43,13 +48,16 @@ function finishExit(){
  if(pendingInbox)queueMicrotask(showPendingInbox)
 }
 function exitDialog(){
+ const animate=motionOK()
+ // Read the card bounds before changing the hit testing of every child.
+ // The add animation can finish synchronously and needs the flag first.
+ if(animate&&!plusMotion.isPlus())dialogMotion.close()
  layer.classList.add('leaving')
- if(!motionOK())return finishExit()
+ if(!animate)return finishExit()
  if(plusMotion.isPlus()){
   dialogMotion.reset()
-  return plusMotion.close()
+  plusMotion.close()
  }
- dialogMotion.close()
 }
 function setSheetMode(editor,prompt,searching){
  sheet.classList.toggle('editor',editor)
@@ -82,8 +90,7 @@ let shownMonth,selectedDate
 function datePicker(){
  selectedDate=$('form').elements.last_action_date.value||today()
  shownMonth=selectedDate.slice(0,7)
- show(t('上次保号日期'),'<div id="month"></div>')
- drawMonth()
+ show(t('上次保号日期'),'<div id="month"></div>','','',()=>drawMonth(false))
 }
 function moveMonth(step){
  const before=sheet.offsetHeight
@@ -94,7 +101,7 @@ function moveMonth(step){
  animateMonth($('.dates'),step)
  dialogMotion.resizeCard(before)
 }
-function drawMonth(){
+function drawMonth(sync=true){
  const [y,m]=shownMonth.split('-').map(Number),now=today()
  const offset=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7
  const count=new Date(Date.UTC(y,m,0)).getUTCDate()
@@ -104,7 +111,7 @@ function drawMonth(){
   cells+=`<button class="${date===now?'today':''}" aria-label="${date}" aria-pressed="${date===selectedDate}" ${date>now?'disabled':''} onclick="chooseDate('${date}')">${i}</button>`
  }
  $('#month').innerHTML=`<div class="month-row"><button aria-label="${t('上月')}" onclick="moveMonth(-1)" ${shownMonth==='1900-01'?'disabled':''}>${icon('more')}</button><button onclick="yearList()">${fmtDate(shownMonth+'-01',{year:'numeric',month:'short'})}${icon('more')}</button><button aria-label="${t('下月')}" onclick="moveMonth(1)" ${shownMonth>=now.slice(0,7)?'disabled':''}>${icon('more')}</button></div><div class="dates">${cells}</div><button class="big" onclick="chooseDate(today())">${t('今天')}</button>`
- syncSheet()
+ if(sync)syncSheet()
 }
 function yearList(){
  let buttons=''
@@ -267,6 +274,7 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])dock.addEv
 const stack=[]
 let origin=null,originRing=false
 function closeSheet(){
+ controls.reset()
  if(layer.hidden||layer.classList.contains('leaving'))return
  sheetObserver.disconnect()
  stack.length=0
@@ -287,6 +295,7 @@ function releaseFocus(){
  target.focus({preventScroll:true})
 }
 function dismiss(){
+ controls.reset()
  if(layer.hidden||layer.classList.contains('leaving'))return
  const form=sheet.querySelector('#number-form')
  if(form && form.dataset.original!==JSON.stringify([...new FormData(form)])){
@@ -312,6 +321,7 @@ function dismiss(){
  dialogMotion.present(previous,true)
 }
 function show(title,body,footer='',type='',populate){
+ controls.reset()
  finishExit()
  $('output').hidden=true
  const previous=layer.hidden?null:dialogMotion.current()
@@ -450,6 +460,7 @@ function revert(){if(undo)save(undo,t('已撤销'),false)}
 function goBack(){if(layer.classList.contains('leaving'))return;if(!$('aside').hidden)dismiss();else if(page)go(0);else native?.leave()}
 let pageMotion
 function go(n){
+ controls.reset()
  cancelTabDrag()
  pageTouches.release()
  const previous=page
@@ -459,7 +470,7 @@ function go(n){
  page=n
  closeSheet()
  main.scrollTop=0
- render()
+ render(true)
  pageMotion?.cancel()
  if(switching&&motionOK()){
   pageMotion=main.animate([
@@ -484,14 +495,16 @@ function refreshToolbar(list){
   lastToolbar=tools
  }
 }
-function render(){
+function render(atTop=false){
  applyTheme()
  const list=page===0?orderedCards():cards
  refreshToolbar(list)
  main.classList.toggle('secondary',page!==0)
  viewBlocks.write(main,[home,agenda,journal,settings][page](list))
- syncEdges()
- requestAnimationFrame(syncEdges)
+ // No need to force a layout of every new row just to discover that
+ // a fresh tab starts at zero. A later scroll updates only the top strip.
+ if(atTop)topEdge.style.setProperty('--above','0')
+ else syncEdges()
  syncDock()
 }
 function toggle(){if(native)native.enable(!native.enabled());else toast(t('本地通知需要安装 Android 版'))}
@@ -532,7 +545,7 @@ function edit(i=-1){
  <div class="flex">${field(t('周期（天）'),'cycle_days','type="number" min="1" max="3650" required',90)}${field(t('提前提醒（天）'),'remind_days','type="number" min="0" max="3649" required',14)}</div>
  <div id="preview" aria-live="polite"></div>
  ${field(t('保号方式'),'action','maxlength="180" placeholder="'+t("如发短信、充值")+'"')}<label>${t('备注（选填）')}<textarea rows="2" maxlength="400" name="note">${esc(c.note)}</textarea></label>
- <p>${t('周期参考说明')}</p></form>`,'<div class="sheet-foot"><button type="submit" form="number-form" class="big primary">' + t('保存号码') + '</button></div>')
+ <p>${t('周期参考说明')}</p></form>`,'<div class="sheet-foot"><button type="submit" form="number-form" class="big primary">' + t('保存号码') + '</button></div>','',previewDates)
  const form=$('form')
  form.dataset.original=JSON.stringify([...new FormData(form)])
  form.dataset.autoDate=i<0?'yes':'no'
@@ -542,7 +555,6 @@ function edit(i=-1){
    invalid?.removeAttribute('aria-invalid')
    invalid?.removeAttribute('aria-describedby')
  }
- previewDates()
  form.oninput=e=>{
    const key=e.target.name,changedPlan=e.target===form
    const invalid=form.querySelector('[aria-invalid]')
@@ -662,7 +674,9 @@ function applyTheme(){
   document.body.classList.toggle('day',!activeNight)
   native?.bars(!activeNight,animated)
  }
- if(animated && document.startViewTransition){
+ // Only use a document snapshot while a modal already owns input.
+ // System appearance changes keep the current page interactive.
+ if(animated&&document.startViewTransition&&layer.classList.contains('leaving')){
   transition?.skipTransition()
   transition=document.startViewTransition(update)
   transition.ready.catch(()=>{})
@@ -670,14 +684,14 @@ function applyTheme(){
   if(animated){
    document.body.classList.add('fading')
    clearTimeout(fadeTimer)
-   fadeTimer=setTimeout(()=>document.body.classList.remove('fading'),480)
+   fadeTimer=setTimeout(()=>document.body.classList.remove('fading'),205)
   }
   update()
  }
 }
 function themeMenu(){
  const mode=localStorage.theme||'system'
- show(t('外观模式'),Object.entries(modes()).map(([id,label])=>'<button class="line" onclick="setTheme(this.dataset.mode)" data-mode="'+id+'">'+label+'<span>'+(id===mode?icon("check"):"")+'</span></button>').join(''))
+ show(t('外观模式'),Object.entries(modes()).map(([id,label])=>'<button class="line" onclick="setTheme(this.dataset.mode)" data-mode="'+id+'" aria-pressed="'+(id===mode)+'">'+label+'<span>'+(id===mode?icon("check"):"")+'</span></button>').join(''))
 }
 function setTheme(mode){localStorage.theme=mode;closeSheet();applyTheme();refreshSettings()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)
@@ -689,14 +703,19 @@ function edges(scroller,host,range){
  const end=Math.max(0,scroller.scrollHeight-scroller.clientHeight)
  const y=Math.max(0,Math.min(end,scroller.scrollTop))
  const strength=d=>{
+  // Fractional WebView scroll offsets can leave a residual glass seam
+  // after an upward rebound, even when the first row is back at rest.
+  if(scroller===main&&d<=1)return '0'
   const t=Math.min(1,d/Math.min(range,Math.max(1,end)))
   return (t*t*(3-2*t)).toFixed(3)
  }
  host.style.setProperty('--above',strength(y))
  if(scroller!==main)host.style.setProperty('--below',strength(end-y))
 }
-function syncEdges(){edges(main,document.body,12)}
+const topEdge=$('.header-glass')
+function syncEdges(){edges(main,topEdge,12)}
 function syncSheet(){
+ if(layer.hidden)return
  const pane=$('.sheet-pane')
  if(pane)edges(pane.firstElementChild,pane,54)
 }
@@ -708,11 +727,11 @@ function observeSheet(){
  scroller.onscroll=syncSheet
  sheetObserver.observe(scroller)
  if($('form'))sheetObserver.observe($('form'))
- syncSheet()
+ // The first observer delivery measures the final layout before paint.
 }
 main.addEventListener('scroll',syncEdges,{passive:true})
 new ResizeObserver(syncEdges).observe(main)
 window.addEventListener("load",syncEdges)
 updateLanguage()
 if(localStorage.pendingSync)syncReminders()
-render()
+render(true)

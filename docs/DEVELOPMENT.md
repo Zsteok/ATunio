@@ -12,6 +12,7 @@
 | [DocumentCodec.java](../app/src/main/java/app/atunio/mobile/DocumentCodec.java) | UTF-8 文件读写和导入大小限制 | UTF-8 I/O and import size limit |
 | [app.js](../app/src/main/assets/app.js) · [views.js](../app/src/main/assets/views.js) | 状态、操作、日历、记录、搜索和时间选择 | State, navigation, calendar, history, search and time picker |
 | [page-touch.js](../app/src/main/assets/page-touch.js) | 滑动中点固定按钮、弹窗背景锁定 | Fixed controls during a fling and modal scroll locking |
+| [control-motion.js](../app/src/main/assets/control-motion.js) · [liquid.css](../app/src/main/assets/liquid.css) | 按压反馈、开关拖动、键盘与手势取消 | Local highlights, switch drags, keyboard input and gesture cancellation |
 | [view-blocks.js](../app/src/main/assets/view-blocks.js) | 长列表分段绘制、滚动位置恢复 | Bounded list rendering and scroll restoration |
 | [records.js](../app/src/main/assets/records.js) | 导入校验、去重、恢复和日历导出 | Import validation, deduplication, recovery and ICS export |
 | [i18n.js](../app/src/main/assets/i18n.js) · [messages.js](../app/src/main/assets/messages.js) | 八种语言、日期和界面用语 | Eight locales, date formatting and interface copy |
@@ -32,6 +33,10 @@ On Windows use `.\gradlew.bat` with JDK 17 and configure the Android SDK in Andr
 
 - [JVM tests](../app/src/test/java/app/atunio/mobile) cover time-zone transitions, leap days, delayed alarms, channel availability, UTF-8 and the 2 MiB import limit
 - [Browser checks](../checks/run.cjs) cover record round trips, corrupted input, midnight rollover, pending drafts, 1,750 seeded navigation steps, search, localization, punctuation, lens motion, glass sampling, long presses, popup reversal and short viewports
+- [玻璃控件测试](../checks/liquid.cjs) 比较圆钮边缘和时间滚轮中央的像素，核对按钮间隙、取消操作以及主题切换结束时的点击目标
+- [Glass checks](../checks/liquid.cjs) compare the two lens rims and the clear strip in the time picker, then check the gap, cancellation and the first interactive frame after an appearance change
+- [开关测试](../checks/switches.cjs) 覆盖反向拖动、多指打断、纵向滚动、键盘操作和通知权限被拒后的状态
+- [Switch checks](../checks/switches.cjs) cover direction changes, extra fingers, vertical scrolling, keyboard input and denied notifications
 - [弹窗测试](../checks/transitions.cjs)用模拟号码检查输入框位置、遮号匹配、筛选和滚动位置恢复、动画中途返回、玻璃位移图复用与减少动态效果
 - [Transition checks](../checks/transitions.cjs) use fictional numbers to exercise keyboard resizing, masked search, filter and scroll restoration, interrupted animations, glass reuse and reduced motion
 - [操作测试](../checks/actions.cjs) 对每次真实触摸检查目标、记录、页面、设置和原生接口调用 使用模拟文件和通知，不操作实际账号
@@ -84,6 +89,14 @@ When space is limited, the add control moves beside the form and the Save and Ba
 The glass effect samples the live backdrop and rebuilds displacement maps on geometry changes, with a fade that keeps scrolling text out of the header controls
 
 Older WebView releases may render simpler effects
+
+顶部两个圆钮共用一张位移图，分别采样各自下方的壁纸 滚轮只在选中带的上下边缘折射数字，中央保持清晰 列表上的按压反馈会等候 56 毫秒判断是否起滑，避免每次滚动都先重绘整行
+
+The two circular actions share a displacement map and sample separate parts of the wallpaper
+
+On the time picker, only the top and bottom edges of the selection band bend the digits
+
+A 56 ms delay on scrollable rows lets an initial swipe cancel the highlight before it is painted
 
 搜索框固定在面板顶部，键盘只改变结果列表可用高度 弹窗内切换页面时仅缩放背景，文字保持原有字号 弹窗打开期间暂停重算底栏折射图，关闭后根据最终尺寸更新，最多保留最近三组尺寸
 

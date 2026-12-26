@@ -2,7 +2,7 @@ const {spawnSync} = require('node:child_process')
 const {resolve} = require('node:path')
 
 const suites = ['records', 'features', 'lifecycle', 'navigation', 'locales', 'punctuation',
-  'dock', 'header', 'press', 'popup', 'popup_stress', 'transitions', 'actions', 'background', 'long_lists', 'gestures',
+  'dock', 'header', 'liquid', 'press', 'switches', 'popup', 'popup_stress', 'transitions', 'actions', 'background', 'long_lists', 'gestures',
   'pickers', 'keyboard']
 const failed = []
 for (const name of suites) {

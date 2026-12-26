@@ -3,6 +3,7 @@
 (()=>{
  const rail=document.querySelector('nav')
  const fade=document.querySelector('.dock-fade')
+ const header=document.querySelector('header')
  const topBand=document.querySelector('.header-glass')
  const ns='http://www.w3.org/2000/svg'
  function svg(tag,attributes){
@@ -43,10 +44,11 @@
    return offsets[i]+f*(offsets[i+1]-offsets[i])
   }
  }
- function displacement(width,height,top){
+ function displacement(width,height,id){
+  const top=id==='header-glass',tool=id==='tool-glass',wheel=id==='wheel-glass'
   const radius=height/2,scale=60,ray=edgeRays(radius)
   const canvas=document.createElement('canvas')
-  canvas.width=top?2:Math.round(width*2)
+  canvas.width=top||wheel?2:Math.round(width*2)
   canvas.height=Math.round(height*3)
   // This tiny canvas is a CPU-generated lookup table, never a display surface.
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -59,8 +61,14 @@
     const distance=Math.sqrt(dx*dx+dy*dy)
     const depth=top?Math.max(0,y-6):Math.max(0,radius-distance)
     let u=0,v=0
-    if(depth<15){
-     const travel=ray(depth)
+    if(wheel){
+     // Two parallel lips. Let the stroke stretch gently as it crosses
+     // the focal strip, with a clear unwarped centre between the lips.
+     const edge=Math.max(0,1-(radius-Math.abs(dy))/10)
+     v=-Math.sign(dy)*3.5*edge*edge
+    }else if(depth<15){
+     // A narrower lens needs a shorter focal length at the leading edge.
+     const travel=ray(depth)*(tool?height/62:1)
      // Keep the sample inside its own bounds, especially on the small button.
      if(top){
       v=Math.min(height-y-.5,travel*.68)
@@ -79,8 +87,7 @@
  }
 
  function filter(id,width,height){
-  const top=id==='header-glass',selection=id==='selection-glass'
-  const {scale,url}=displacement(width,height,top)
+  const {scale,url}=displacement(width,height,id)
   // Explicit user-space extents avoid an offset when WebView calculates
   // the bounds of a backdrop on a pseudo-element at fractional display DPI.
   const box={x:0,y:0,width,height}
@@ -89,7 +96,7 @@
   image.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',url)
   // Soften high-contrast strokes before refraction. A single filtered input
   // keeps the displacement continuous without a second full-resolution layer.
-  const sigma=selection ? .85 : top ? 2.15 : 2.4
+  const sigma={'selection-glass':.85,'tool-glass':1.85,'header-glass':2.15,'wheel-glass':1.15}[id]??2.4
   node.append(
    svg('feGaussianBlur',{in:'SourceGraphic',stdDeviation:sigma,edgeMode:'duplicate',result:'clear'}),
    image,
@@ -127,13 +134,17 @@
    '<stop offset=".6" stop-color="white"/></linearGradient><path fill-rule="evenodd" d="'+shape+'" fill="url(#g)"/></svg>'
   fade.style.maskImage='url("data:image/svg+xml,'+encodeURIComponent(mask)+'")'
   const lensWidth=parseFloat(rail.style.getPropertyValue('--rest-w'))
-  const size=[w,h,lensWidth,topBand.offsetWidth,topBand.offsetHeight].join('x')
+  // The header can be re-rendered with one action or two. Both circles
+  // share one immutable map even if only the bell is present at startup.
+  const toolSize=parseFloat(getComputedStyle(header).getPropertyValue('--tool-size'))||46
+  const size=[w,h,lensWidth,toolSize,topBand.offsetWidth,topBand.offsetHeight].join('x')
   if(!supported||!lensWidth||lastSize===size)return
   try{
    let filters=geometries.get(size)
    if(!filters){
     filters=[filter('dock-glass',w,h),filter('plus-glass',h,h),filter('selection-glass',lensWidth,h-8),
-     filter('header-glass',topBand.offsetWidth,topBand.offsetHeight)]
+     filter('header-glass',topBand.offsetWidth,topBand.offsetHeight),filter('tool-glass',toolSize,toolSize),
+     filter('wheel-glass',topBand.offsetWidth,44)]
    }
    // Keep only the last three geometries (portrait, compact and landscape).
    geometries.delete(size)
@@ -141,12 +152,10 @@
    if(geometries.size>3)geometries.delete(geometries.keys().next().value)
    optics.replaceChildren(...filters)
    lastSize=size
-   topBand.classList.add('refracting')
-   rail.classList.add('refracting')
+   for(const host of [topBand,rail,header,modal])host.classList.add('refracting')
   }catch{
    // The CSS-only frost remains available on older or memory-limited WebViews.
-   rail.classList.remove('refracting')
-   topBand.classList.remove('refracting')
+   for(const host of [topBand,rail,header,modal])host.classList.remove('refracting')
   }
  }
  new MutationObserver(()=>{
@@ -157,5 +166,6 @@
  const observer=new ResizeObserver(layout)
  observer.observe(rail)
  observer.observe(fade)
+ observer.observe(header)
  layout()
 })()

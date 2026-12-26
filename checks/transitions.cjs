@@ -55,6 +55,24 @@ async function check(browser,width,height,compact,colorScheme,reducedMotion){
   })
   assert.deepEqual(order,[true,true,true])
   await settle()
+  // Check the first layout before auto visibility resolves. A row's
+  // vertical padding must not be added on top of its reserved height.
+  for(const n of [2,4]){
+   const sizes=await run(async count=>{
+    const all=cards
+    cards=all.slice(0,count)
+    findNumber()
+    const size=()=>[sheet.offsetHeight,$('.sheet-body').scrollHeight]
+    const first=size()
+    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done))))
+    const final=size()
+    closeSheet()
+    cards=all
+    return [first,final]
+   },n)
+   assert.deepEqual(sizes[0],sizes[1],'Search results changed height during entry with '+n+' rows')
+   await idle()
+  }
   const baseline=await run(()=>window.mapBuilds)
   const optics=()=>run(()=>[getComputedStyle($('main .sim-row')).backdropFilter,
    getComputedStyle(dock,'::before').backdropFilter,getComputedStyle($('.header-glass')).backdropFilter])

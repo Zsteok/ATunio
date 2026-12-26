@@ -6,7 +6,7 @@
 
 <p align="center"><strong>Offline renewal reminders for SIMs, eSIMs and virtual numbers</strong></p>
 <p align="center"><a href="README.md">简体中文</a> · English</p>
-<p align="center">Android 8.0+ · 2.1.4 · <a href="LICENSE">MIT</a></p>
+<p align="center">Android 8.0+ · 2.1.5 · <a href="LICENSE">MIT</a></p>
 
 <p align="center">
   <img src="docs/images/en-home.jpg" width="23%" alt="Dark home screen with the next deadline and countdowns">
@@ -38,6 +38,9 @@ ATunio calculates the next deadline from the last qualifying activity and the re
 | Bell | See all numbers in their reminder window, including those due today or overdue |
 
 - Choose Simplified Chinese, Traditional Chinese, English, Japanese, German, Spanish, French or Portuguese. Language and appearance can each follow the system
+- Search and reminders have separate round buttons in the top bar, with a blue dot on the bell when a number needs attention
+- Tap a settings row or drag its switch horizontally, and scroll vertically to keep browsing the list
+- Roll the hour and minute columns independently or tap a number to set the reminder time
 - Drag the bottom tab selector to switch screens and tap the active tab to scroll to the top. Tap **＋** again to close the editor. An unsaved draft prompts for confirmation
 - Add or edit a number from any tab and stay on that tab after saving, with the form still scrollable while typing
 - Tap **Undo** in the message above the dock to reverse a change before you switch tabs

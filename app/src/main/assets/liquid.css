@@ -1,0 +1,242 @@
+/* A shared optical surface for controls. Only floating controls read pixels
+   behind the page. In moving sheets, use the sheet's stationary blur. */
+body{
+ --pearl:radial-gradient(ellipse 82% 90% at 18% -23%,#ffffff3b,transparent 86%),
+  radial-gradient(ellipse 68% 68% at 90% 116%,#ffffff22,transparent),
+  linear-gradient(134deg,#ffffff06,transparent 56%,#ffffff05);
+ --lip:inset .6px .8px .6px #ffffff39,inset -.4px -.65px .6px #ffffff21,
+  inset 0 2px 4px #ffffff08,inset 0 -4px 9px #0000000b;
+ --quiet-lip:inset 0 .75px .45px #ffffff1d,inset 0 -.5px .5px #ffffff0b;
+ --lens-color:rgb(59 59 63/.5);
+ --lens-core:rgb(32 32 36/.31);
+ --lifted:0 4px 12px #0002,0 1px 2px #00000013;
+ --wash:rgb(255 255 255/.08);
+ --ice:linear-gradient(163deg,#fff 4%,#f4f5f8 56%,#fdfdff 96%);
+ --ice-shadow:0 3px 12px #0002,inset 0 1px #fff,inset 0 -1px #dddfe4;
+ --hint:#72baff;--light:rgb(224 237 255/.27);
+ --spring:.39s cubic-bezier(.19,1.58,.31,1)
+}
+body.day{
+ --pearl:radial-gradient(ellipse 88% 90% at 12% -14%,#ffffffde,transparent 82%),
+  radial-gradient(ellipse 65% 72% at 95% 111%,#ffffffba,transparent),
+  linear-gradient(134deg,#ffffff39,#ffffff09 56%,#ffffff32);
+ --lip:inset .6px .9px .8px white,inset -.6px -.7px .65px #fffffff0,
+  inset 0 2px 5px #ffffff4d,inset 0 -4px 7px #00000006;
+ --quiet-lip:inset 0 1px .55px #ffffffdf,inset 0 -.5px .5px #0000000c;
+ --lens-color:rgb(255 255 255/.48);
+ --lens-core:rgb(248 248 251/.32);
+ --lifted:0 4px 13px #00000012,0 1px 3px #0000000d,0 0 0 .5px #00000009;
+ --wash:rgb(24 32 55/.059);
+ --ice:linear-gradient(155deg,#39393d,#101013 56%,#242428);
+ --ice-shadow:0 3px 11px #0002,inset 0 1px 1px #ffffff4a,inset 0 -1px #0004;
+ --hint:#0068d8;--light:rgb(112 150 201/.22)
+}
+
+/* The two toolbar actions and the page pills have clear rims and a softer
+   centre. The title and the gap between the circles are unfiltered. */
+header{--tool-size:46px}
+.tools{display:flex;align-items:center;gap:10px}
+.tools .round{display:grid;place-items:center;width:var(--tool-size);height:var(--tool-size)}
+.tools .round svg{width:22px;height:22px;stroke-width:1.9}
+.tools .dot i{
+ position:absolute;right:8px;top:7px;width:7px;height:7px;border-radius:50%;
+ background:var(--hint);box-shadow:0 0 0 1.5px rgb(var(--base)/.65);pointer-events:none
+}
+@media(max-width:329px){header{--tool-size:44px;padding-inline:12px}.tools{gap:7px}}
+:is(.tools,.month-buttons,.month-row,.sheet-head) button,
+.pill.glass,.big,.years button,.dates button{position:relative;z-index:0}
+body .pill.glass,body .big,body .years .primary{background:none;box-shadow:none;border-radius:99px}
+:is(.tools,.month-buttons,.month-row,.sheet-head) button:before,
+.pill.glass:before,.big:not(.danger,.import):before,.years .primary:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:var(--pearl),var(--wash);box-shadow:var(--lip),var(--lifted)
+}
+.tools .round:before,.pill.glass:before{
+ background:radial-gradient(closest-side,var(--lens-core) 48%,transparent 99%),
+  var(--pearl),var(--lens-color);
+ -webkit-backdrop-filter:blur(5px) saturate(155%);backdrop-filter:blur(5px) saturate(155%)
+}
+header.refracting .tools .round:before{backdrop-filter:url(#tool-glass)}
+.month-buttons button,.sheet-head .round{--bezel:3px}
+.month-buttons button:before,.sheet-head .round:before{inset:var(--bezel)}
+body .sheet-head .round svg,body .searching .sheet-head .round svg{
+ width:22px;height:22px;background:none;box-shadow:none;padding:0
+}
+.searching .sheet-head .round{--bezel:0px}
+.month-row button{border-radius:28px;min-width:44px}
+.month-row button:is(:first-child,:last-child){--bezel:4px}
+.month-row button:is(:first-child,:last-child):before{inset:var(--bezel)}
+.month-row button:is(:first-child,:last-child) svg{width:19px;height:19px}
+.month-row button:nth-child(2){min-width:0;padding-inline:11px}
+.month-row button:nth-child(2):before{inset:4px 0;background:var(--wash);box-shadow:var(--quiet-lip)}
+.month-row button[disabled]:before{box-shadow:var(--quiet-lip)}
+.month-grid button[aria-pressed=true] span,.big.primary:before,.years .primary:before,
+.dates button[aria-pressed=true],.event .due-ico{
+ background:var(--ice);box-shadow:var(--ice-shadow)
+}
+.month-grid button.now:not([aria-pressed=true]) span,.dates button.today:not([aria-pressed=true]){
+ background:var(--pearl),var(--wash);box-shadow:var(--quiet-lip);color:var(--hint)
+}
+.big.danger{color:#ff8480}
+.day .big.danger{color:#b42122}
+.big.discard{font-weight:600}
+button:disabled{cursor:default}
+
+/* Lists stay on the normal scroll layer. The small icon well and the
+   selected option carry the highlight instead of blurring every row. */
+.event .event-ico:not(.due-ico),.setting>i:first-child,.sim-row .dial{
+ border-radius:50%;background:var(--pearl),var(--wash);box-shadow:var(--quiet-lip)
+}
+.event .event-ico,.setting>i:first-child{width:38px;height:38px}
+.event .event-ico svg,.setting>i:first-child svg{stroke-width:1.75}
+@media(max-width:355px){.event .event-ico,.setting>i:first-child{width:33px;height:33px}}
+.event>svg,.setting>svg,.line span>svg{stroke-width:2;opacity:.58}
+.sheet-body button.line[aria-pressed=true]{
+ background:var(--pearl),var(--wash);box-shadow:var(--lip),0 3px 8px #00000009;
+ font-weight:590
+}
+.sheet-body button.line[aria-pressed=true] svg{
+ border-radius:50%;padding:4px;width:23px;height:23px;stroke-width:2.7;
+ color:rgb(var(--base));background:var(--ice);box-shadow:var(--ice-shadow)
+}
+.sheet-body button.line:is([data-lang],[data-mode],[aria-pressed]){border-radius:22px}
+.title .order,output button{border-radius:24px}
+
+/* Sliding switches use the native row as their only action and tab stop.
+   The thumb's travel always equals the difference in the track dimensions. */
+.switch{
+ --fill:0;--thumb-x:0px;
+ position:relative;display:block;flex:none;touch-action:pan-y;
+ width:50px;height:30px;border-radius:30px;background:rgb(var(--ink)/.145);
+ box-shadow:inset 0 1px 3px #0002,var(--quiet-lip)
+}
+[aria-checked=true] .switch{--fill:1;--thumb-x:20px}
+.switch:before,.switch:after{
+ content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit
+}
+.switch:before{
+ background:var(--ice);box-shadow:var(--ice-shadow);opacity:var(--fill);transition:opacity .22s
+}
+.switch:after{
+ inset:3px auto 3px 3px;width:24px;background:var(--pearl),#fff;
+ box-shadow:var(--lip),0 1px 4px #0003;
+ transform:translateX(var(--thumb-x));transition:transform var(--spring),background-color .18s
+}
+[aria-checked=true] .switch:after{background-color:rgb(var(--base))}
+.switch.sliding:before,.switch.sliding:after{transition:none}
+.setting[data-press=down] .switch:after{
+ transform:translateX(var(--thumb-x)) scale(1.16,1.085);
+ transition-duration:.12s
+}
+
+/* Keep text and cursor on a stable plane. Focus changes the edge, not
+   the field dimensions or the position of the Android keyboard. */
+#number-form :is(input,textarea,.picker),.query{
+ background:linear-gradient(126deg,#ffffff08,transparent 64%,#ffffff03),var(--field);
+ box-shadow:var(--quiet-lip),inset 0 1px 5px #00000009;
+ transition:box-shadow .18s,background-color .18s;caret-color:var(--hint)
+}
+#number-form .picker{background:var(--pearl),var(--field);box-shadow:var(--lip)}
+#number-form :is(input,textarea,.picker):focus,.query:focus-within{
+ box-shadow:var(--quiet-lip),inset 0 0 0 1.25px var(--hint),0 2px 9px rgb(50 138 255/.085);
+ background-color:rgb(var(--ink)/.108)
+}
+#number-form [aria-invalid=true]{box-shadow:inset 0 0 0 1.25px #ec6966}
+#number-form :is(input,textarea)::placeholder{color:rgb(var(--ink)/.57)}
+#number-form :is(.picker-title,label){font-weight:540}
+.query .round svg{background:var(--ice);box-shadow:var(--ice-shadow)}
+.choices{box-shadow:inset 0 1px 4px #0000000e}
+.choices button{border-radius:24px}
+.choices:before,.day .choices:before{
+ background:var(--pearl),var(--choice-color,#37373b);
+ box-shadow:var(--lip),0 2px 6px #00000013;transition:transform .34s cubic-bezier(.2,1.1,.31,1)
+}
+.day .choices{--choice-color:#fff}
+
+/* The clear 44px focal strip is aligned with the native snap positions.
+   The upper and lower lips diffuse moving numbers only at the crossing. */
+.time-wheels:before,.time-wheels:after{
+ content:"";pointer-events:none;position:absolute;inset:calc(50% - 22px) 6px auto;
+ height:44px;border-radius:24px
+}
+.time-wheels:before{
+ background:var(--pearl),var(--wash);box-shadow:var(--lip),var(--lifted)
+}
+.time-wheels:after{
+ -webkit-backdrop-filter:blur(1.55px);backdrop-filter:blur(1.55px);
+ --edge:linear-gradient(#000,transparent 22%,transparent 78%,#000);
+ -webkit-mask-image:var(--edge);mask-image:var(--edge)
+}
+aside.refracting .time-wheels:after{backdrop-filter:url(#wheel-glass)}
+.time-wheels b{font-weight:540}
+.time-wheels .wheel div{transition:opacity .13s,scale .21s cubic-bezier(.18,1.24,.4,1)}
+.time-wheels .wheel div.selected{scale:1.105;font-weight:570}
+.time-wheels .wheel:focus-visible{outline:2px solid var(--hint);outline-offset:0;border-radius:20px}
+.time-wheels:has(.wheel:active):before{
+ background:radial-gradient(ellipse 35% 105% at var(--side,28%) 0,#ffffff24,transparent),var(--pearl),var(--wash)
+}
+.time-wheels:has(.wheel:last-child:active){--side:72%}
+
+/* The light follows a single contact. It fades even if a finger stays
+   down, so holding a control never paints a persistent highlight. */
+:where(button[data-press]){position:relative}
+button[data-press]:after{
+ content:"";position:absolute;inset:var(--bezel,0);border-radius:inherit;pointer-events:none;
+ background:radial-gradient(ellipse 76px 55px at var(--spot-x) var(--spot-y),var(--light),transparent);
+ opacity:0;animation:finger-light .39s ease-out both
+}
+button.hero[data-press]:after{border-radius:30px}
+button:is(.round,.create,.return-plus,.pill,.big,.picker,[aria-pressed])[data-press]:after{
+ box-shadow:inset .5px 1px 1px #ffffff48,inset -.5px -1px 1px #ffffff2e
+}
+button:is(.round,.create,.return-plus,.pill,.big,.picker)[data-press]:after{
+ background:radial-gradient(ellipse 65px 48px at var(--spot-x) var(--spot-y),var(--light),transparent)
+}
+/* A date lens only exists under the finger. Day markers stay above it. */
+:is(.dates,.years,.month-grid) button[data-press]:not(.primary,[aria-pressed=true]):before{
+ content:"";position:absolute;inset:1px;z-index:-1;pointer-events:none;
+ background:var(--pearl),var(--wash);box-shadow:var(--lip);
+ border-radius:inherit;opacity:0;animation:day-light .39s ease-out both
+}
+:is(.month-grid,.years) button[data-press]{z-index:0}
+.month-grid button[data-press]:not([aria-pressed=true]):before{
+ width:min(100%,36px);height:auto;aspect-ratio:1;margin:auto;inset:0
+}
+@keyframes day-light{
+ 0%{opacity:0;scale:.83}
+ 25%{opacity:1;scale:1.055}
+ 100%{opacity:0;scale:1}
+}
+@keyframes finger-light{0%{opacity:.36}23%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ button[data-press]{--ease:var(--spring)}
+ button[data-press=down]{--ease:.095s cubic-bezier(.17,.77,.27,1)}
+ button[data-press]:before,button[data-press]:after,button[data-press]>:is(svg,.dial,.event-ico,.hero-caption),
+ .tools button[data-press] i,.setting[data-press]>i:first-child,.month-grid button[data-press] span{
+  transition:scale var(--ease),translate var(--ease)
+ }
+ :is(.tools,.sheet-head,.month-buttons,.month-row) button[data-press=down]:before,
+ :is(.tools,.sheet-head,.month-buttons,.month-row) button[data-press=down]:after{
+  translate:var(--pull-x) var(--pull-y);scale:1.085 1.065
+ }
+ button[data-press=down]>svg,.tools button[data-press=down] i{
+  translate:var(--pull-x) var(--pull-y);scale:1.075
+ }
+ button:is(.create,.return-plus)[data-press=down]:after{
+  scale:1.045;translate:var(--pull-x) var(--pull-y)
+ }
+ button:is(.create,.return-plus)[data-press=down]>svg{scale:1.13}
+ .setting[data-press=down]>i:first-child,button[data-press=down]>:is(.dial,.event-ico){
+  scale:1.1;translate:var(--pull-x) var(--pull-y)
+ }
+ button[data-press=down]:is(.pill,.big):before,button[data-press=down]:is(.pill,.big):after{scale:1.018 1.065;translate:0 var(--pull-y)}
+ .month-grid button[data-press=down] span{scale:1.12}
+ button.hero[data-press=down] .hero-caption{translate:3px 0}
+}
+@media(prefers-reduced-transparency:reduce){
+ .tools .round:before,.pill.glass:before{
+  background:var(--pearl),rgb(40 40 43);-webkit-backdrop-filter:none;backdrop-filter:none!important
+ }
+ .day .tools .round:before,.day .pill.glass:before{background:#fff}
+ .time-wheels:after{display:none}
+}

@@ -12,8 +12,6 @@ body.day{--ink:8 8 8;--base:255 255 255;--shade:#ddd;--muted:#343434;--inversion
 :where(.day) .glass{background:linear-gradient(125deg,#ffffffaf,#ffffff30,#00000007),#ffffff68;border-color:#0002;border-top-color:white;box-shadow:inset 0 1px 3px white,0 6px 20px #0001}
 button,input,select,textarea{font:inherit;color:inherit;border:0}
 button{background:none;padding:0;cursor:pointer;transition:transform .16s ease;touch-action:manipulation}
-button:active{transform:scale(.97)}
-header button:active,nav button:active,.sheet-head button:active,.sheet-foot button:active{transform:none;opacity:.82}
 header,nav,.sheet-head,.sheet-foot{touch-action:manipulation;user-select:none}
 button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 button.touch-return:focus-visible{outline:none}
@@ -37,7 +35,6 @@ header{position:fixed;top:0;left:0;right:0;height:var(--bar);max-width:520px;mar
 .brand{font:bold 24px Arial;letter-spacing:-.9px;gap:6px}
 .brand img{width:36px;filter:invert(var(--inversion))}
 .round{border-radius:50%;width:44px;height:44px;position:relative;flex:none}
-.dot:after{content:"";position:absolute;right:8px;top:7px;background:currentColor;border:2px solid rgb(var(--base));border-radius:50%;width:8px;height:8px}
 .hero{min-height:calc(var(--w)*.74 - 68px);display:flex;align-items:flex-start;justify-content:center;flex-direction:column;padding:10px 6px 14px;width:100%;text-align:left;text-shadow:0 1px 8px rgb(var(--base)/.75)}
 .hero .mini{font-size:14px;gap:6px}
 .mini svg{width:17px}
@@ -71,12 +68,19 @@ small{margin-top:3px;font-size:13px}
 .line:last-child{border:none}
 .line span{color:var(--muted);text-align:right;overflow-wrap:anywhere;max-width:65%;white-space:pre-wrap}
 .big{width:100%;font-weight:600;min-height:48px;padding:12px 10px;background:var(--soft);border-radius:19px;margin-top:12px}
-.primary{background:rgb(var(--ink))!important;color:rgb(var(--base))!important}
+.primary{background:rgb(var(--ink));color:rgb(var(--base))}
 .danger{background:none;font-weight:500}
 /* Paint a stationary copy of the sky above the moving rows. Masking main
    directly would isolate the translucent cards from the wallpaper behind them. */
+/* Make the protected sky the input to the two top lenses. Bound the
+   backdrop root to this strip rather than resampling the scrolling list. */
+.top-region{
+ position:fixed;inset:0 0 auto;z-index:2;pointer-events:none;
+ height:calc(var(--bar) + 31px);contain:paint;will-change:opacity
+}
+.top-region header{pointer-events:auto}
 body .header-sky{
- z-index:1;pointer-events:none;
+ z-index:1;pointer-events:none;height:100vh;bottom:auto;
  --cover:linear-gradient(black var(--bar),
   rgb(0 0 0/.98) calc(var(--bar) + 3px),rgb(0 0 0/.94) calc(var(--bar) + 6px),
   rgb(0 0 0/.85) calc(var(--bar) + 9px),rgb(0 0 0/.69) calc(var(--bar) + 12px),
@@ -143,9 +147,8 @@ nav [data-tab],nav .ink{
  font-size:10px;font-weight:500;line-height:12px;white-space:nowrap
 }
 nav svg{height:25px;width:25px}
-nav .create{--frost:radial-gradient(closest-side,var(--core) 55%,transparent 97%);inset:0 0 0 auto;width:var(--size);height:var(--size);transition:scale .3s cubic-bezier(.23,.88,.24,1.32)}
+nav .create{--frost:radial-gradient(closest-side,var(--core) 55%,transparent 97%);inset:0 0 0 auto;width:var(--size);height:var(--size)}
 nav .create svg{width:30px;height:30px;stroke-width:2}
-nav .create:active{scale:.94}
 nav [data-tab]:active{opacity:1;transform:none}
 
 /* Both ink rows share the same geometry. The cut-out in the ordinary row
@@ -335,12 +338,12 @@ output button{flex:none;font-weight:650;min-height:44px;min-width:44px;padding:0
 .sheet-pane .edge{position:absolute;height:clamp(20px,4vh,36px);--radius:8px;--falloff:linear-gradient(var(--direction),white,#fffa 32%,#fff3 67%,transparent);background:linear-gradient(var(--direction),#ffffff12,transparent)}
 @media(prefers-reduced-motion:reduce){.edge{transition:none}}
 @keyframes surface-in{from{opacity:0}to{opacity:1}}
-::view-transition-group(root){animation-duration:.42s}
+::view-transition-group(root){animation-duration:.13s}
 ::view-transition-old(root){animation:none;mix-blend-mode:normal}
-::view-transition-new(root){mix-blend-mode:normal;animation:surface-in .42s cubic-bezier(.42,0,.25,1) both}
+::view-transition-new(root){mix-blend-mode:normal;animation:surface-in .13s cubic-bezier(.18,.72,.26,1) both}
 @media(prefers-reduced-motion:no-preference){
  body.fading,.fading :is(.glass,button,input,textarea,select,small,label,p,.line span),.fading .sky:after{
- transition:color .42s,background-color .42s,border-color .42s,box-shadow .42s,filter .42s
+ transition:color .18s,background-color .18s,filter .18s
  }
 }
 
@@ -361,7 +364,7 @@ nav .entry{transform-box:fill-box;transform-origin:left center;vector-effect:non
 
 nav .door{stroke-dasharray:1 1}
 /* Soft surfaces, with no stroked rims or separators. */
-.glass,:where(.day) .glass,.line,.sheet-head,.sheet-foot,.sheet-head .round svg,.identity,.picker,input,select,textarea,output,[aria-invalid],.dot:after{border:0}
+.glass,:where(.day) .glass,.line,.sheet-head,.sheet-foot,.sheet-head .round svg,.identity,.picker,input,select,textarea,output,[aria-invalid]{border:0}
 .glass{box-shadow:0 6px 22px #0002,inset 0 5px 18px #ffffff09}
 .day .glass{box-shadow:0 5px 22px #00000015,inset 0 6px 20px #ffffff58}
 .chip,.empty-icon{box-shadow:0 5px 16px #0001,inset 0 5px 13px #ffffff19}

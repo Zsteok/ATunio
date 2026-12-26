@@ -27,7 +27,7 @@ header{padding-inline:16px}
  background:var(--diffuse),var(--body-glass);
  box-shadow:var(--lift),var(--sheen);border-radius:26px
 }
-.glass.tools,.pill.glass,.day .glass.tools,.day .pill.glass,output{
+output{
  background:var(--spec),var(--float-glass);
  box-shadow:var(--lift),var(--sheen);border-radius:100px
 }
@@ -38,14 +38,8 @@ body output{
 body.day output{background:var(--spec),rgb(255 255 255/.91)}
 output button{color:#65b8ff}
 .day output button{color:#005cc9}
-.tools{display:flex;align-items:center;position:relative}
-.tools .round{width:46px;height:46px;display:grid;place-items:center}
-.tools .round svg{width:22px;height:22px}
-.dot:after{width:7px;height:7px;right:8px;top:7px}
 .glass:not(section),.big,.setting,.picker,.event,.sheet-head button,.month-grid button,button.line{position:relative}
 button.line,.setting,.event{border-radius:18px}
-button:active{transform:scale(.982)}
-button:is(.setting,.line,.event):active{transform:scale(.99)}
 /* Headings and the first-use orbit */
 h1{font-size:clamp(25px,7.5vw,32px);font-weight:680;line-height:1.14;letter-spacing:-.03em;margin:30px 4px 24px;text-shadow:0 2px 12px rgb(var(--base)/.58)}
 .hero{padding-inline:6px;min-height:clamp(154px,calc(var(--w)*.715 - var(--bar)),272px);text-shadow:0 1px 9px rgb(var(--base)/.66)}
@@ -104,7 +98,7 @@ h1{font-size:clamp(25px,7.5vw,32px);font-weight:680;line-height:1.14;letter-spac
  .sheet-body .sim-row .dial{display:none}
  .sim-row .grow b{font-size:15px}
 }
-@media(max-width:329px){.hero{min-height:141px}.sim-row .dial{display:none}.tools .round{width:44px;height:44px}.time-left .days .state{padding-inline:4px}}
+@media(max-width:329px){.hero{min-height:141px}.sim-row .dial{display:none}.time-left .days .state{padding-inline:4px}}
 @media(max-height:570px){.hero{min-height:120px}.hero .intro{font-size:24px}.orbit{height:64px;transform:scale(.78)}h1{margin-top:14px}}
 
 /* Schedule and activity */
@@ -115,7 +109,7 @@ h1{font-size:clamp(25px,7.5vw,32px);font-weight:680;line-height:1.14;letter-spac
 .pill{min-height:44px;padding:8px 17px;font-size:14px;font-weight:560;white-space:nowrap}
 .calendar-panel{padding:10px clamp(10px,4vw,19px) 17px}
 .calendar-head strong{font-size:19px;font-weight:650;letter-spacing:-.015em;padding-left:4px;line-height:1.28}
-.month-buttons{border-radius:99px;background:var(--faint);margin-right:-3px}
+.month-buttons{gap:3px;margin-right:-3px}
 .month-buttons button{display:grid;place-items:center}
 .month-buttons svg{width:20px;height:20px}
 .month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;align-items:center;margin:9px 0 0}
@@ -156,10 +150,6 @@ h1{font-size:clamp(25px,7.5vw,32px);font-weight:680;line-height:1.14;letter-spac
 .setting>small{font-size:14px;max-width:42%;white-space:normal;margin:0;text-align:right;color:var(--detail);font-variant-numeric:tabular-nums}
 .setting>svg{margin-left:-7px}
 .setting small:empty{display:none}
-.switch{flex:none;position:relative;width:48px;height:29px;border-radius:24px;background:rgb(var(--ink)/.15);transition:background .34s}
-.switch:before{content:"";display:block;position:absolute;inset:3px auto 3px 3px;aspect-ratio:1;border-radius:100%;box-shadow:0 2px 6px #0002;background:#fff;transition:transform .33s cubic-bezier(.2,.85,.3,1.17),background .26s}
-[aria-checked=true] .switch{background:rgb(var(--ink))}
-[aria-checked=true] .switch:before{background:rgb(var(--base));transform:translateX(19px)}
 .help{font-size:13px;line-height:1.52;margin:-5px 4px 22px;color:var(--detail)}
 .version{gap:5px;justify-content:center;font-weight:550;font-size:13px;color:var(--detail);margin-block:8px}
 .version img{width:21px;filter:invert(var(--inversion));opacity:.72}
@@ -178,7 +168,6 @@ body .sheet-head .round.glass{background:transparent;box-shadow:none;backdrop-fi
 .sheet-head h2{font-weight:650;letter-spacing:-.015em}
 .sheet-body .line{gap:9px;padding:13px 4px;min-height:52px}
 .sheet-body .line[data-lang],.sheet-body .line[data-mode],.sheet-body .line[onclick^="pickPlan"]{padding-inline:14px}
-.sheet-body .line[data-lang][aria-pressed=true],.sheet-body .line[data-mode]:has(svg),.sheet-body .line[onclick^="pickPlan"]:has(svg){background:var(--faint)}
 .sheet-body .line svg{color:currentColor;opacity:1;stroke-width:2.15;width:19px;height:19px}
 .identity{display:flex;gap:13px;align-items:center;background:var(--faint);border-radius:22px;padding:15px;margin-bottom:8px}
 .identity strong{font-weight:640;font-size:18px}
@@ -198,7 +187,6 @@ input,textarea,button.picker,.day :is(input,textarea,button.picker){background:l
 form .error{font-size:13px}
 input[type="number"]{font-variant-numeric:tabular-nums}
 .time-wheels{display:flex;position:relative;align-items:center;justify-content:center;gap:12px;margin:0 0 15px;--wheel:220px}
-.time-wheels:before{content:"";position:absolute;inset:calc(50% - 22px) 6px;height:44px;border-radius:22px;background:var(--spec),var(--faint);box-shadow:0 4px 14px #0000000a}
 .time-wheels b{position:relative;font-size:23px}
 .wheel{height:var(--wheel);width:35%;padding-block:calc((var(--wheel) - 44px)/2);text-align:center;overflow:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;mask-image:linear-gradient(transparent,black 37%,black 63%,transparent)}
 .wheel::-webkit-scrollbar{display:none}
@@ -233,7 +221,6 @@ aside.from-plus{
 }
 .from-plus:is(.opening,.leaving) :is(section,.plus-shade){pointer-events:none}
 .from-plus:is(.opening,.leaving) section *{pointer-events:none}
-.from-plus .return-plus:active{transform:none}
 .from-plus.leaving section{user-select:none}
 .from-plus section.editor{height:min(100%,clamp(430px,68vh,568px))}
 .from-plus section.prompt{width:min(100%,335px)}
@@ -243,12 +230,11 @@ aside.from-plus{
  position:absolute;display:grid;place-items:center;z-index:1;
  inset:auto calc((100% - var(--dock-width))/2) var(--dock-bottom) auto;
  width:var(--size);height:var(--size);border-radius:50%;
- background:linear-gradient(#39393c,#28282b);color:var(--selected);box-shadow:var(--reflections),var(--shadow);
+ background:var(--pearl),#29292c;color:var(--selected);box-shadow:var(--reflections),var(--shadow);
  touch-action:manipulation
 }
-.day .from-plus .return-plus{background:linear-gradient(#fff,#f5f5f8)}
+.day .from-plus .return-plus{background:var(--pearl),#f4f4f7}
 .return-plus svg{width:30px;height:30px;stroke-width:2}
-.return-plus:active{opacity:.86}
 nav .create[aria-expanded=true]{opacity:0}
 @media(max-height:500px){
  aside.from-plus{--plus-gap:7px;padding-block:7px calc(var(--dock-bottom) + var(--size) + var(--plus-gap))}

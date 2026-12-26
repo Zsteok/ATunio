@@ -48,6 +48,7 @@ public class Main extends Activity {
     private boolean loaded, choosing;
     private ValueAnimator barAnimator;
     private int barColor, keyboardInset;
+    private Boolean lastLightBars;
     private String exportData;
 
     @Override public void onCreate(Bundle state) {
@@ -149,15 +150,22 @@ public class Main extends Activity {
             WindowInsetsController controller = window.getInsetsController();
             int icons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
                     | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
-            if (controller != null) controller.setSystemBarsAppearance(light ? icons : 0, icons);
+            if (controller != null && (lastLightBars == null || lastLightBars != light)) {
+                controller.setSystemBarsAppearance(light ? icons : 0, icons);
+                lastLightBars = light;
+            }
         } else {
             window.setStatusBarColor(color);
             window.setNavigationBarColor(color);
-            window.getDecorView().setSystemUiVisibility(light
-                    ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+            if (lastLightBars == null || lastLightBars != light) {
+                window.getDecorView().setSystemUiVisibility(light
+                        ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+                lastLightBars = light;
+            }
         }
         surface.setBackgroundColor(color);
-        web.setBackgroundColor(color);
+        // Only animate the inset strips. The page draws its own opaque background.
+        if (color == Color.WHITE || color == Color.BLACK) web.setBackgroundColor(color);
     }
 
     private void handleIntent(Intent intent) {
@@ -309,8 +317,8 @@ public class Main extends Activity {
                     return;
                 }
                 barAnimator = ValueAnimator.ofArgb(barColor, to);
-                barAnimator.setDuration(420);
-                barAnimator.setInterpolator(new PathInterpolator(.42f, 0f, .25f, 1f));
+                barAnimator.setDuration(150);
+                barAnimator.setInterpolator(new PathInterpolator(.18f, .72f, .26f, 1f));
                 barAnimator.addUpdateListener(a -> surfaceColor((Integer) a.getAnimatedValue()));
                 barAnimator.start();
             });

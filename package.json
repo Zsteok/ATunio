@@ -1,6 +1,6 @@
 {
   "name": "atunio-checks",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "private": true,
   "description": "Isolated browser checks for the ATunio Android assets",
   "license": "MIT",

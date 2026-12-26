@@ -20,11 +20,11 @@ const dayLabel=d=>fmtDate(d,{month:'long',day:'numeric',weekday:'short'})
 const asDigits=value=>(value||'').normalize('NFKC').replace(/\D/g,'')
 function timeText(minutes=reminderMinute){return two(Math.floor(minutes/60))+':'+two(minutes%60)}
 function iconAction(glyph,label,fn,extra=''){
- return `<button class="round ${extra}" aria-label="${esc(label)}" onclick="${fn}">${icon(glyph)}</button>`
+ return `<button class="round ${extra}" aria-label="${esc(label)}" onclick="${fn}">${icon(glyph)}${extra==='dot'?'<i aria-hidden="true"></i>':''}</button>`
 }
 function toolbar(amount){
  const bell=iconAction('bell',t('提醒'),'alerts()',amount?'dot':'')
- return `<div class="brand"><img src="mark.svg" alt="">ATunio</div><div class="tools glass">${cards.length?iconAction('find',t('搜索号码'),'findNumber()'):''}${bell}</div>`
+ return `<div class="brand"><img src="mark.svg" alt="">ATunio</div><div class="tools">${unreadable===null?iconAction('find',t('搜索号码'),'findNumber()'):''}${bell}</div>`
 }
 function symbol(k){
  return `<div class="orbit" aria-hidden="true"><i></i><i></i><div>${icon(k)}</div></div>`
@@ -359,7 +359,7 @@ function panelRow(glyph,label,right,action,checked){
  const toggle=typeof checked==='boolean'
  return `<button class="setting" onclick="${action}" ${toggle?'role="switch" aria-checked="'+checked+'"':''}>
  <i>${icon(glyph)}</i><span>${t(label)}</span>
- ${toggle?'<i class="switch"></i>':'<small>'+esc(right)+'</small>'+icon('more')}</button>`
+ ${toggle?'<i class="switch" aria-hidden="true"></i>':'<small>'+esc(right)+'</small>'+icon('more')}</button>`
 }
 function settings(){
  const on=!!native?.enabled()
@@ -377,7 +377,7 @@ function settings(){
  ${item('out','导出 JSON 备份','','backup()')}
  ${item('in','导入备份','','read()')}</div>
  <p class="help">${t('备份说明')}</p>
- <div class="version"><img src="mark.svg" alt="">ATunio 2.1.4</div>`
+ <div class="version"><img src="mark.svg" alt="">ATunio 2.1.5</div>`
 }
 // A permission response or a time change affects only these values. Keep
 // focus, scroll anchoring and every other setting on its original node.

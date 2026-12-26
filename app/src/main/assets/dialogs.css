@@ -161,13 +161,15 @@ body .searching .sheet-head .round svg{width:100%;height:100%;padding:12px;backg
 .choices small{font-size:12px;line-height:1;margin:0;color:inherit;font-weight:500;font-variant-numeric:tabular-nums;opacity:.79;flex:none}
 .searching .sheet-pane{margin-top:8px}
 .searching .sheet-body{padding:0 12px 9px;overscroll-behavior:contain}
-#matches{contain:layout style paint}
+#matches{contain:layout style paint;--divider-start:52px}
 #matches .row{
  content-visibility:auto;contain-intrinsic-height:auto 66px;
  padding:10px 5px 10px 6px;gap:10px;margin:0;min-height:66px;border-radius:17px;
  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
 }
-#matches .row+.row:before{content:"";position:absolute;top:0;left:52px;right:7px;height:1px;background:var(--hairline)}
+#matches :is(.row+.row,.list-block+.list-block>.row:first-child)::before{
+ content:"";position:absolute;top:0;left:var(--divider-start);right:7px;height:1px;background:var(--hairline)
+}
 #matches .row .dial{display:grid;width:36px;height:36px;background:var(--fill)}
 #matches .row .dial svg+svg{width:17px;height:17px}
 #matches .row .grow b{font-size:15px;line-height:1.32;font-weight:590}
@@ -190,13 +192,13 @@ body .searching .sheet-head .round svg{width:100%;height:100%;padding:12px;backg
  section.glass.searching{--pad:10px}
  #matches .row{gap:7px;padding-inline:3px}
  #matches .row .dial{width:32px;height:32px}
- #matches .row+.row:before{left:42px}
+ #matches{--divider-start:42px}
  .choices button{font-size:13px;gap:4px}
  #query{font-size:14px}
 }
 @media(max-width:305px){
  #matches .row .dial{display:none}
- #matches .row+.row:before{left:3px}
+ #matches{--divider-start:3px}
  .query>svg{display:none}
 }
 @media(max-height:500px){

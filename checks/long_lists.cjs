@@ -75,6 +75,14 @@ async function check(browser,count){
   await tap('.tools button')
   assert.equal(await run(()=>+$('.choices small').textContent),count)
   const search=await traverse('#matches .sim-row',count)
+  const separators=await run(()=>{
+   const rows=[...document.querySelectorAll('#matches .list-block+.list-block>.row:first-child')]
+   return rows.length>0&&rows.every(row=>{
+    const line=getComputedStyle(row,'::before')
+    return line.content!=='none'&&line.height==='1px'&&line.position==='absolute'
+   })
+  })
+  assert.ok(separators,'Missing search separator at a block boundary')
   const pos=await run(()=>$('.sheet-body').scrollTop)
   await tap('#matches [data-card="'+(count-1)+'"]')
   assert.equal(await run(()=>+$('.identity').dataset.index),count-1)

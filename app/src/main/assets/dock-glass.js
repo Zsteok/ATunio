@@ -71,12 +71,6 @@
     }
     map.data[k]=255*(.5+u/scale)
     map.data[k+1]=255*(.5+v/scale)
-    // R/G are the ray offset. B is the blend from the clear edge to frost.
-    const a=Math.max(0,Math.min(1,(depth-2)/14))
-    // A little diffuse light at the rim keeps a stroke from clipping
-    // out when its final pixels pass outside the bent ray's footprint.
-    const rimLight=top?1:.78+.22*Math.min(1,depth/9)
-    map.data[k+2]=255*rimLight*(1-a*a*(3-2*a))
     map.data[k+3]=255
    }
   }
@@ -93,24 +87,13 @@
   const node=svg('filter',{id,...box,filterUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'})
   const image=svg('feImage',{...box,preserveAspectRatio:'none',result:'offsets'})
   image.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href',url)
-  function blur(input,sigma,result){
-   return svg('feGaussianBlur',{in:input,stdDeviation:sigma,edgeMode:'duplicate',result})
-  }
-  // Filter the edge and centre separately, then interpolate at the original
-  // (undistorted) pixel. A small post-filter softens only the refracted ray.
+  // Soften high-contrast strokes before refraction. A single filtered input
+  // keeps the displacement continuous without a second full-resolution layer.
+  const sigma=selection ? .85 : top ? 2.15 : 2.4
   node.append(
-   svg('feColorMatrix',{in:'SourceGraphic',type:'saturate',values:1.8,result:'color'}),
-   blur('color',selection ? .75 : top ? 1.65 : 1.05,'clear'),
+   svg('feGaussianBlur',{in:'SourceGraphic',stdDeviation:sigma,edgeMode:'duplicate',result:'clear'}),
    image,
-   svg('feDisplacementMap',{in:'clear',in2:'offsets',scale,xChannelSelector:'R',yChannelSelector:'G',result:'bent'})
-  )
-  if(!selection)node.append(
-   blur('bent',.42,'rim'),
-   blur('color',top ? 3.65 : 5.4,'frost'),
-   svg('feColorMatrix',{in:'offsets',type:'matrix',result:'weight',
-    values:'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0'}),
-   svg('feComposite',{in:'rim',in2:'weight',operator:'in',result:'edge'}),
-   svg('feComposite',{in:'edge',in2:'frost',operator:'over'})
+   svg('feDisplacementMap',{in:'clear',in2:'offsets',scale,xChannelSelector:'R',yChannelSelector:'G'})
   )
   return node
  }

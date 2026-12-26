@@ -11,6 +11,8 @@
 | [ReminderTime.java](../app/src/main/java/app/atunio/mobile/ReminderTime.java) | 时区、夏令时和每日去重 | Local time, daylight saving and daily delivery checks |
 | [DocumentCodec.java](../app/src/main/java/app/atunio/mobile/DocumentCodec.java) | UTF-8 文件读写和导入大小限制 | UTF-8 I/O and import size limit |
 | [app.js](../app/src/main/assets/app.js) · [views.js](../app/src/main/assets/views.js) | 状态、操作、日历、记录、搜索和时间选择 | State, navigation, calendar, history, search and time picker |
+| [page-touch.js](../app/src/main/assets/page-touch.js) | 滑动中点固定按钮、弹窗背景锁定 | Fixed controls during a fling and modal scroll locking |
+| [view-blocks.js](../app/src/main/assets/view-blocks.js) | 长列表分段绘制、滚动位置恢复 | Bounded list rendering and scroll restoration |
 | [records.js](../app/src/main/assets/records.js) | 导入校验、去重、恢复和日历导出 | Import validation, deduplication, recovery and ICS export |
 | [i18n.js](../app/src/main/assets/i18n.js) · [messages.js](../app/src/main/assets/messages.js) | 八种语言、日期和界面用语 | Eight locales, date formatting and interface copy |
 | [dock-glass.js](../app/src/main/assets/dock-glass.js) · [tab-lens.js](../app/src/main/assets/tab-lens.js) | 导航栏折射、拖动和回弹 | Refraction, dragging and spring motion |
@@ -32,6 +34,16 @@ On Windows use `.\gradlew.bat` with JDK 17 and configure the Android SDK in Andr
 - [Browser checks](../checks/run.cjs) cover record round trips, corrupted input, midnight rollover, pending drafts, 1,750 seeded navigation steps, search, localization, punctuation, lens motion, glass sampling, long presses, popup reversal and short viewports
 - [弹窗测试](../checks/transitions.cjs)用模拟号码检查输入框位置、遮号匹配、筛选和滚动位置恢复、动画中途返回、玻璃位移图复用与减少动态效果
 - [Transition checks](../checks/transitions.cjs) use fictional numbers to exercise keyboard resizing, masked search, filter and scroll restoration, interrupted animations, glass reuse and reduced motion
+- [操作测试](../checks/actions.cjs) 对每次真实触摸检查目标、记录、页面、设置和原生接口调用 使用模拟文件和通知，不操作实际账号
+- [Action checks](../checks/actions.cjs) verify touch targets and compare records, active tab, preferences and native calls after each operation using simulated files and notifications
+- [背景比对](../checks/background.cjs) 在深浅两种模式下暂停过渡，只隐藏浮层的绘制结果并比较下层像素，同时核对滚动位置和可点击状态
+- [Background checks](../checks/background.cjs) pause transitions, hide only the overlay paint and compare geometry, pixels and hit testing underneath in both color schemes
+- [手势](../checks/gestures.cjs)与[长列表](../checks/long_lists.cjs)覆盖连点、触摸取消、提醒打断底栏拖动、惯性滚动、500 条号码遍历、筛选与详情返回
+- [Gesture](../checks/gestures.cjs) and [long list](../checks/long_lists.cjs) checks exercise interrupted taps, notifications during a tab drag, inertia, 500 fictional records, filters and returning from details
+- [键盘测试](../checks/keyboard.cjs) 覆盖 8 种语言、横竖屏、键盘高度变化和旧系统的窗口缩放，检查表单、提示、搜索与底页位置
+- [Keyboard checks](../checks/keyboard.cjs) exercise all eight languages in portrait and landscape as the keyboard height changes, including resized windows, field validation, search and background scrolling
+- [选择器测试](../checks/pickers.cjs) 用 2028 年闰日作基准，逐个点击 1900 至 2028 年、两个月的日期以及小时和分钟滚轮
+- [Picker checks](../checks/pickers.cjs) start on leap day in 2028 and test every year back to 1900, both months of dates and every value on the hour and minute wheels
 - `node checks/screenshots.cjs` regenerates documentation images from fictional cards in isolated Chrome contexts
 
 ## 真机验证 · Device checks
@@ -48,7 +60,10 @@ On Windows use `.\gradlew.bat` with JDK 17 and configure the Android SDK in Andr
 4. 打开搜索并切换「全部」与「待处理」，输入关键词、打开详情再返回，检查关键词、筛选和滚动位置 打开和关闭键盘时留意输入框的位置
 
    Type a query, switch between All and Due soon, open a result and go back to verify the query, filter and scroll position, then check that the field stays in place as the keyboard moves
-5. 仅在独立测试设备或模拟器上用虚构号码验证权限拒绝与恢复、重启重排、通知点击和文件选择器
+5. 快速滑动后立刻点固定按钮，检查是否只触发一次 从记录页保存修改，再撤销并切换到日程页，检查提示条和原来的滚动位置
+
+   Tap a fixed control during a fling and check for exactly one action, then edit from History, undo, and switch to Agenda to check scroll position and message dismissal
+6. 仅在独立测试设备或模拟器上用虚构号码验证权限拒绝与恢复、重启重排、通知点击和文件选择器
 
    Use a dedicated test device or emulator and fictional records to check permission denial and regrant, reboot scheduling, notification taps and document providers
 
@@ -57,6 +72,12 @@ On Windows use `.\gradlew.bat` with JDK 17 and configure the Android SDK in Andr
 Browser checks simulate the Android bridge and cannot verify system notification delivery on every device
 
 ## 实现说明 · Implementation notes
+
+Android 11 及以上由原生层单独传入键盘遮挡高度，只缩短对话框的可用区域 系统栏和屏幕切口仍由外层容器处理，旧系统沿用窗口缩放 键盘上方空间不足时，加号移到表单侧边，保存和返回共用一行
+
+On Android 11 and later the host sends the keyboard overlap to the dialog while reserving system bars and display cutouts separately, with window resizing on older releases
+
+When space is limited, the add control moves beside the form and the Save and Back actions share a row
 
 玻璃效果使用 WebView 的实时后景采样，尺寸变化后才更新位移图，顶部渐隐层在品牌和操作按钮之前遮住滚动内容，旧版 WebView 的滤镜效果可能简化
 

@@ -27,6 +27,7 @@ const dialogMotion=(()=>{
  function reset(){
   route++
   stop(entrance)
+  sheet.classList.remove('arriving')
   stop(exit)
   stop(content)
   resetSwap()
@@ -53,7 +54,7 @@ const dialogMotion=(()=>{
   if(!motionOK())return
   if(!previous&&plusMotion.isPlus())return plusMotion.open()
   if(previous){
-   // Month grids, search tools and scroll positions are finalized after show().
+   // Finish updating the month grid and restoring scroll before measuring.
    const ticket=route
    queueMicrotask(()=>{
     if(ticket===route&&!layer.hidden&&!layer.classList.contains('leaving'))swap(previous,back)
@@ -68,6 +69,7 @@ const dialogMotion=(()=>{
   pivot=search?'calc(100% - 66px) 24px':limit(x,box.width)+'px '+limit(y,box.height)+'px'
   sheet.style.transformOrigin=pivot
   startTransform=search?'translateY(-6px) scale(.936)':'scale(.923)'
+  sheet.classList.add('arriving')
   entrance=[
    shade().animate({opacity:[0,1]},{duration:160,easing:ease}),
    sheet.animate({opacity:[0,1]},{duration:86,easing:ease}),
@@ -77,7 +79,7 @@ const dialogMotion=(()=>{
     {transform:'none'}
    ],{duration:search?245:275})
   ]
-  // The search tools are inserted by the caller immediately after show().
+  entrance[2].onfinish=()=>sheet.classList.remove('arriving')
   // Give the surface a head start so its text never doubles up with the list.
   const ticket=route
   queueMicrotask(()=>{
@@ -97,9 +99,11 @@ const dialogMotion=(()=>{
   surface.style.cssText='left:'+to.x+'px;top:'+to.y+'px;width:'+to.width+'px;height:'+to.height+'px;border-radius:'+radius+'px'
   layer.insertBefore(surface,sheet)
   sheet.classList.add('switching')
+  // Keep the corner mask on its cached layer. Animating border radius here
+  // forces WebView to repaint the entire shadow on every transition frame.
   const panel=surface.animate([
-   {transform:'translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')',borderRadius:radius/sx+'px / '+radius/sy+'px'},
-   {transform:'none',borderRadius:radius+'px'}
+   {transform:'translate('+dx+'px,'+dy+'px) scale('+sx+','+sy+')'},
+   {transform:'none'}
   ],timing)
   swaps.push(panel)
   // Move the leading edge with the surface. Cropping a stationary sheet
@@ -172,12 +176,12 @@ const dialogMotion=(()=>{
    ],{duration,easing:ease})
   }
  }
- window.addEventListener('resize',()=>{
+ function viewport(){
   if(!surface.isConnected||layer.classList.contains('leaving'))return
   // A keyboard can fold away halfway through a search → detail transition.
   const from=current()
   resetSwap()
   if(!layer.hidden&&motionOK())swap(from,false,true)
- })
- return {present,close,reset,current,resizeCard}
+ }
+ return {present,close,reset,current,resizeCard,viewport}
 })()

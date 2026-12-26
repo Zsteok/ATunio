@@ -2,16 +2,15 @@
 body{
  --lift:0 9px 24px #0003,0 2px 8px #0001;
  --diffuse:radial-gradient(ellipse at 7% -12%,#ffffff18,transparent 58%),linear-gradient(125deg,#ffffff0d,#ffffff04 57%,#ffffff0c);
- --body-glass:rgb(24 24 26/.71);
- --float-glass:rgb(40 40 42/.57);
- --frost:blur(22px) saturate(130%);
+ --body-glass:rgb(25 25 27/.885);
+ --float-glass:rgb(40 40 42/.64);
  --spec:radial-gradient(ellipse 68% 98% at 6% -18%,#ffffff35,transparent 84%),radial-gradient(ellipse 46% 78% at 108% 107%,#ffffff22,transparent),linear-gradient(123deg,#ffffff0a,transparent 54%,#ffffff08);
  --sheen:inset 0 5px 13px #ffffff08,inset 0 -6px 14px #00000008;
  --faint:rgb(var(--ink)/.065);--detail:rgb(var(--ink)/.71)
 }
 body.day{
  --lift:0 8px 25px #00000013,0 2px 8px #00000006;
- --body-glass:rgb(255 255 255/.56);--float-glass:rgb(255 255 255/.52);
+ --body-glass:rgb(255 255 255/.82);--float-glass:rgb(255 255 255/.62);
  --spec:radial-gradient(ellipse 70% 96% at 13% 2%,#ffffffbd,transparent 69%),radial-gradient(ellipse 50% 90% at 88% 114%,#ffffffc4,transparent),linear-gradient(132deg,#ffffff63,#ffffff05 62%,#00000004);
  --diffuse:linear-gradient(142deg,#ffffffa8,transparent 61%,#ffffff42);
  --sheen:inset 1px 6px 14px #ffffff72,inset -2px -5px 10px #ffffff28;
@@ -26,15 +25,19 @@ header{padding-inline:16px}
 .brand img{width:35px}
 .glass,.day .glass,.secondary .panel,.secondary .row{
  background:var(--diffuse),var(--body-glass);
- backdrop-filter:var(--frost);-webkit-backdrop-filter:var(--frost);
  box-shadow:var(--lift),var(--sheen);border-radius:26px
 }
 .glass.tools,.pill.glass,.day .glass.tools,.day .pill.glass,output{
  background:var(--spec),var(--float-glass);
- backdrop-filter:blur(27px) saturate(155%) contrast(1.06);
- -webkit-backdrop-filter:blur(27px) saturate(155%) contrast(1.06);
  box-shadow:var(--lift),var(--sheen);border-radius:100px
 }
+body output{
+ background:var(--spec),rgb(34 34 37/.89);border-radius:26px;
+ backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)
+}
+body.day output{background:var(--spec),rgb(255 255 255/.91)}
+output button{color:#65b8ff}
+.day output button{color:#005cc9}
 .tools{display:flex;align-items:center;position:relative}
 .tools .round{width:46px;height:46px;display:grid;place-items:center}
 .tools .round svg{width:22px;height:22px}
@@ -77,6 +80,7 @@ h1{font-size:clamp(25px,7.5vw,32px);font-weight:680;line-height:1.14;letter-spac
 .title .flex{gap:7px}
 .title .order{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:13px;font-weight:500;padding-left:6px}
 .count{font:550 12px/1.24 system-ui;background:var(--soft);border-radius:20px;padding:3px 8px}
+.list-block{display:flow-root}
 .sim-row{padding:17px;gap:12px;min-height:84px}
 .dial{width:48px;height:48px;display:grid;place-items:center;flex:none;background:var(--faint);border-radius:50%}
 .dial svg{grid-area:1/1}
@@ -213,9 +217,7 @@ aside.from-plus{
  background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none
 }
 .from-plus .plus-shade{
- display:block;position:absolute;inset:0;
  background:rgb(0 0 0/.34);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
- will-change:opacity
 }
 /* The card is a single composited surface. A stationary shade supplies
    the blur, avoiding a large framebuffer read at every scale. */

@@ -47,7 +47,7 @@ public class Main extends Activity {
     private FrameLayout surface;
     private boolean loaded, choosing;
     private ValueAnimator barAnimator;
-    private int barColor;
+    private int barColor, keyboardInset;
     private String exportData;
 
     @Override public void onCreate(Bundle state) {
@@ -89,6 +89,9 @@ public class Main extends Activity {
         if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
             WebView.setWebContentsDebuggingEnabled(true);
         }
+        if (Build.VERSION.SDK_INT >= 35) {
+            web.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
+        }
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
@@ -102,6 +105,7 @@ public class Main extends Activity {
             @Override public void onPageFinished(WebView view, String url) {
                 if (!HOME.equals(url)) return;
                 loaded = true;
+                if (keyboardInset > 0) eval("setKeyboardInset(" + keyboardInset + ")");
                 while (!pending.isEmpty()) eval(pending.removeFirst());
             }
 
@@ -116,14 +120,23 @@ public class Main extends Activity {
         if (Build.VERSION.SDK_INT < 30) return;
         Window window = getWindow();
         window.setDecorFitsSystemWindows(false);
+        window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         window.setStatusBarColor(Color.TRANSPARENT);
         window.setNavigationBarColor(Color.TRANSPARENT);
         window.setNavigationBarContrastEnforced(false);
         surface.setOnApplyWindowInsetsListener((view, insets) -> {
-            // Apply each edge only once. The IME covers the navigation bar.
-            Insets edges = insets.getInsets(WindowInsets.Type.systemBars()
-                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
-            view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+            // Keep the scene and its scroll range stable. Only the foreground
+            // dialog avoids the keyboard, excluding the system bar already paid for.
+            Insets edges = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            if (view.getPaddingLeft() != edges.left || view.getPaddingTop() != edges.top
+                    || view.getPaddingRight() != edges.right || view.getPaddingBottom() != edges.bottom) {
+                view.setPadding(edges.left, edges.top, edges.right, edges.bottom);
+            }
+            int next = Math.max(0, insets.getInsets(WindowInsets.Type.ime()).bottom - edges.bottom);
+            if (next != keyboardInset) {
+                keyboardInset = next;
+                if (loaded) eval("setKeyboardInset(" + next + ")");
+            }
             return WindowInsets.CONSUMED;
         });
     }

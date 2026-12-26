@@ -45,8 +45,8 @@ const plusMotion=(()=>{
   const timing={duration:335,fill:'both'}
   tracks=[
    sheet.animate([
-    {transform:'scale(.105)',opacity:0,easing:'cubic-bezier(.25,.18,.6,.55)'},
-    {transform:'scale(.51)',opacity:.96,offset:.21,easing:'cubic-bezier(.26,.68,.35,1)'},
+    {transform:'scale(.105)',opacity:0,easing:'cubic-bezier(.23,.34,.56,.74)'},
+    {transform:'scale(.51)',opacity:1,offset:.21,easing:'cubic-bezier(.26,.68,.35,1)'},
     {transform:'scale(1.004)',opacity:1,offset:.81,easing:'ease-in-out'},
     {transform:'scale(1)',opacity:1}
    ],timing),
@@ -56,12 +56,12 @@ const plusMotion=(()=>{
     {transform:'none'}
    ],timing),
    layer.querySelector('.plus-shade').animate([
-    {opacity:0,easing:'ease-out'},{opacity:1,offset:.72},{opacity:1}
+    {opacity:0,easing:'cubic-bezier(.18,.72,.22,1)'},{opacity:1,offset:.64},{opacity:1}
    ],timing),
    // Delay fine text until the card is large enough to read. The same
    // tracks run backwards on collapse, including on interrupted taps.
    ...[...sheet.children].map(node=>node.animate([
-    {opacity:0,offset:0},{opacity:0,offset:.12},{opacity:1,offset:.45},{opacity:1}
+    {opacity:0,offset:0},{opacity:0,offset:.205,easing:'ease-out'},{opacity:1,offset:.49},{opacity:1}
    ],timing))
   ]
  }

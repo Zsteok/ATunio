@@ -12,11 +12,12 @@ aside{
  --fill:rgb(var(--ink)/.054);
  --field:rgb(var(--ink)/.063)
 }
-/* The stationary shade already samples the page. Avoid a second pass
-   over inactive list cards, while keeping the navigation optics live. */
-main[inert] .glass,header[inert] .glass{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* Reuse the stationary backdrop as the card scales and reverses. */
+aside:not([hidden]) .plus-shade{will-change:opacity;transform:translateZ(0)}
+aside section.glass{will-change:transform,opacity;backface-visibility:hidden;contain:layout paint}
+aside .sheet-pane{transform:translateZ(0)}
 .plus-shade{
- display:block;position:absolute;inset:0;
+ display:block;position:fixed;inset:0;
  background:rgb(0 0 0/.27);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)
 }
 section.glass,.day section.glass,.dialog-surface{
@@ -29,6 +30,10 @@ section.glass,.day section.glass,.dialog-surface{
 .dialog-surface{position:fixed;pointer-events:none;transform-origin:left top}
 aside section.glass.switching{background:none;box-shadow:none}
 aside.leaving :is(.plus-shade,section,section *){pointer-events:none}
+/* A rapid second touch on a row must not hit a command flying into that
+   position. Keep back, the search field and the add toggle accessible. */
+section:is(.arriving,.switching) :is(.sheet-pane,.sheet-foot){pointer-events:none}
+aside:has(section:is(.arriving,.switching)) .plus-shade{pointer-events:none}
 .sheet-head{padding:9px 12px 7px;grid-template-columns:44px minmax(0,1fr) 44px;gap:0}
 .sheet-head h2{grid-row:1;font-size:18px;line-height:1.28;padding:0;letter-spacing:-.01em}
 .sheet-head .round{grid-row:1}
@@ -105,6 +110,7 @@ section.glass.searching{
  --pad:12px;--control:44px;
  width:min(100%,446px);max-height:min(100%,654px);border-radius:32px
 }
+aside.expect-keyboard section.searching{max-height:min(100%,var(--search-room))}
 .searching .sheet-head{
  position:absolute;z-index:1;right:var(--pad);top:var(--pad);
  padding:0;display:block;width:var(--control);height:var(--control)
@@ -155,7 +161,9 @@ body .searching .sheet-head .round svg{width:100%;height:100%;padding:12px;backg
 .choices small{font-size:12px;line-height:1;margin:0;color:inherit;font-weight:500;font-variant-numeric:tabular-nums;opacity:.79;flex:none}
 .searching .sheet-pane{margin-top:8px}
 .searching .sheet-body{padding:0 12px 9px;overscroll-behavior:contain}
+#matches{contain:layout style paint}
 #matches .row{
+ content-visibility:auto;contain-intrinsic-height:auto 66px;
  padding:10px 5px 10px 6px;gap:10px;margin:0;min-height:66px;border-radius:17px;
  background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
 }
@@ -204,6 +212,76 @@ body .searching .sheet-head .round svg{width:100%;height:100%;padding:12px;backg
  #matches .row{min-height:55px;padding-block:7px}
  #matches .search-empty{min-height:80px;padding-block:10px;gap:4px}
  .search-empty>svg{display:none}
+}
+/* On Android 11+ only the dialog's usable space changes with the IME. */
+aside.compact{--gap:12px}
+aside.compact.from-plus{
+ --size:52px;--dock-bottom:calc(6px + env(safe-area-inset-bottom));--plus-gap:7px;
+ padding-block:7px calc(var(--dock-bottom) + var(--size) + var(--plus-gap))
+}
+.compact .sheet-head{padding-block:5px}
+.compact .sheet-foot{padding-block:7px}
+.compact .sheet-foot .big{min-height:44px;padding:9px}
+.compact.from-plus :is(.sheet-head,.sheet-foot){padding-block:3px}
+.compact.searching .sheet-head{padding-block:0}
+/* Keep the search control anchored during keyboard entry, even on a short phone. */
+.short.searching{padding-bottom:6px}
+.short #matches .row{min-height:55px;padding-block:7px}
+.short #matches .search-empty{min-height:70px;padding-block:9px;gap:4px}
+.short .search-empty>svg{display:none}
+.short .choices{min-height:34px;margin-top:7px}
+.short.searching .sheet-pane{margin-top:4px}
+.short .editor :is(.sheet-head,.sheet-foot){padding-block:1px}
+.short .editor :is(input,textarea){min-height:40px;padding-block:7px}
+.short .editor textarea{height:48px}
+.short .editor .error{font-size:12px;line-height:1.24}
+.short .editor form .flex{align-items:flex-start}
+/* In landscape and split-screen the keyboard can leave less than two
+   rows of space. Share one toolbar and keep the add toggle beside the card. */
+aside.shallow{--gap:3px;padding-block:var(--gap)}
+aside.shallow.from-plus{
+ --size:46px;--plus-gap:8px;--dock-bottom:3px;
+ --side:calc((100% - var(--dock-width))/2);
+ padding-block:3px;
+ padding-inline:var(--side) calc(var(--side) + var(--size) + var(--plus-gap))
+}
+.shallow.from-plus section.glass{
+ width:100%;border-radius:23px;
+ transform-origin:calc(50% + (var(--dock-width) + var(--plus-gap)) / 2) calc(100% - var(--size)/2)
+}
+.shallow section.editor{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:40px minmax(0,1fr)
+}
+.shallow .editor .sheet-head{grid-template-columns:44px minmax(0,1fr);padding:0 2px}
+.shallow .editor .sheet-head .round{grid-column:1;height:40px}
+.shallow .editor .sheet-head h2{font-size:15px}
+.shallow .editor .sheet-foot{grid-column:2;grid-row:1;padding:2px 7px 2px 2px}
+.shallow .editor .sheet-foot .big{min-height:36px;padding:4px 12px;font-size:14px}
+.shallow .editor .sheet-pane{grid-column:1/-1;grid-row:2}
+.shallow .editor .sheet-body{padding-block:10px}
+.shallow #number-form :is(input,textarea){min-height:38px;padding-block:6px}
+.shallow #number-form textarea{height:46px}
+.shallow #number-form .error{margin-top:2px;font-size:12px;line-height:1.2}
+.shallow .sheet-pane{mask-image:linear-gradient(to bottom,rgb(0 0 0 / calc(1 - var(--above))),black 7px,black calc(100% - 7px),rgb(0 0 0 / calc(1 - var(--below))))}
+.shallow .editor:has(.error) .sheet-pane{mask-image:none}
+.shallow.searching{padding-block:5px}
+.shallow section.searching{--pad:7px;--control:40px;border-radius:23px}
+.shallow .find-tools{
+ display:grid;grid-template-columns:minmax(0,1fr) 44%;gap:6px;
+ padding-right:calc(var(--pad) + var(--control) + 6px)
+}
+.shallow .query,.shallow .choices{margin:0}
+.shallow .choices button{padding:1px;gap:3px;font-size:13px}
+.shallow.searching .sheet-pane{margin-top:3px}
+.shallow #matches .row{min-height:52px;padding-block:5px}
+@media(max-width:495px){
+ .shallow .editor .sheet-head h2{position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
+ .shallow section.editor{grid-template-columns:50px minmax(0,1fr)}
+ .shallow .find-tools{grid-template-columns:minmax(0,1fr) 130px}
+ .shallow .choices button{flex-direction:column;gap:0;font-size:11px;line-height:1.1}
+ .shallow .choices small{font-size:10px}
+ .shallow .query>svg{display:none}
+ .shallow .query{padding-left:9px}
 }
 @media(prefers-reduced-transparency:reduce){
  .plus-shade{backdrop-filter:none;-webkit-backdrop-filter:none}

@@ -27,10 +27,13 @@ function toast(s,reverse){
  timer=setTimeout(()=>o.hidden=true,4800)
 }
 const layer=$('aside')
+const pageTouches=watchPageTouches(main,layer)
 const motionOK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches && !!sheet.animate
 function finishExit(){
  if(!layer.classList.contains('leaving'))return
  layer.hidden=true
+ clearSearchRoom()
+ viewBlocks.pause($('.sheet-body'))
  dialogMotion.reset()
  if(plusMotion.isPlus())plusMotion.clear()
  layer.classList.remove('leaving','searching')
@@ -55,20 +58,25 @@ function setSheetMode(editor,prompt,searching){
  sheet.classList.toggle('nested',stack.length>0)
  layer.classList.toggle('searching',searching)
 }
+function currentPlan(){
+ const fields=$('#number-form').elements
+ return getPlans().findIndex(([name,cycle])=>fields.carrier.value===name&&+fields.cycle_days.value===cycle)
+}
 function presetPicker(){
- const field=$('form').elements.carrier,cycle=+$('form').elements.cycle_days.value
- const options=[[t('自定义')],...getPlans()]
- show(t('运营商预设'),options.map(([name,n],i)=>{
-  const selected=i===0?!getPlans().some(p=>p[0]===field.value&&p[1]===cycle):field.value===name&&n===cycle
-  return `<button class="line" onclick="pickPlan(${i-1})">${esc(name)}<span>${n?durationText(n)+' ':''}${selected?icon('check'):''}</span></button>`
- }).join(''))
+ const selected=currentPlan(),options=[[t('自定义')],...getPlans()]
+ show(t('运营商预设'),options.map(([name,n],i)=>
+  `<button class="line" aria-pressed="${selected===i-1}" onclick="pickPlan(${i-1})">${esc(name)}<span>${n?durationText(n)+' ':''}${selected===i-1?icon('check'):''}</span></button>`
+ ).join(''))
 }
 function pickPlan(i){
  dismiss()
- const k=i<0?'':String(i)
- plan(k)
- $('#presetValue').textContent=i<0?t('自定义'):getPlans()[i][0]+' · '+durationText(getPlans()[i][1])
- $('form').dispatchEvent(new Event('input'))
+ // Reselecting an item must never reset a hand-edited reminder or method.
+ if(i===currentPlan())return
+ const form=$('#number-form'),fields=form.elements
+ const plan=getPlans()[i]||['',90,14,'']
+ if(fields.namedItem('name').value===fields.carrier.value)fields.namedItem('name').value=''
+ for(const [j,key] of ['carrier','cycle_days','remind_days','action'].entries())fields[key].value=plan[j]
+ form.dispatchEvent(new Event('input'))
 }
 let shownMonth,selectedDate
 function datePicker(){
@@ -115,7 +123,7 @@ function chooseDate(d){
  $('form').dataset.autoDate='no'
  $('form').elements.last_action_date.value=d
  $('#dateValue').textContent=fmtDate(d)
- $('form').dispatchEvent(new Event('input'))
+ $('form').elements.last_action_date.dispatchEvent(new Event('input',{bubbles:true}))
 }
 
 // Keep one lens mounted across renders, so its movement survives a tab switch.
@@ -189,12 +197,14 @@ function syncDock(){
    '<div class="tabs">'+contents.map((s,i)=>'<button data-tab="'+i+'">'+s+'</button>').join('')+'</div>'+
    '<div class="chosen" aria-hidden="true">'+contents.map((s,i)=>'<div class="ink" data-ink="'+i+'">'+s+'</div>').join('')+'</div>'+
    '<button class="create" aria-haspopup="dialog" aria-label="'+t("添加号码")+'" aria-expanded="false" onclick="openFromPlus(this)">'+icon('plus')+'</button>'
+  if(plusMotion.isPlus())dock.querySelector('.create').setAttribute('aria-expanded','true')
   lens.mount(page)
  }
  dock.querySelectorAll('[data-tab]').forEach((el,i)=>el.setAttribute('aria-current',page===i?'page':'false'))
  if(!drag)lens.select(page)
 }
 function selectTab(index){
+ $('output').hidden=true
  playGlyph(index)
  if(index===page){
   lens.select(index)
@@ -203,13 +213,13 @@ function selectTab(index){
 }
 dock.addEventListener('click',e=>{
  const item=e.target.closest('[data-tab]')
- if(!item)return
+ if(!item||!layer.hidden)return
  if(blockTap&&e.detail){blockTap=false;return}
  selectTab(+item.dataset.tab)
 })
 dock.addEventListener('pointerdown',e=>{
  const item=e.target.closest('[data-tab]')
- if(!item||!e.isPrimary||e.button!==0)return
+ if(!item||!layer.hidden||!e.isPrimary||e.button!==0)return
  const second=dock.querySelector('[data-tab="1"]').getBoundingClientRect()
  blockTap=false
  drag={origin:+item.dataset.tab,id:e.pointerId,x:e.clientX,y:e.clientY,start:second.left-second.width/2,w:second.width,index:+item.dataset.tab,moving:false}
@@ -224,6 +234,18 @@ dock.addEventListener('pointermove',e=>{
  dock.classList.add('tracking')
  drag.index=Math.max(0,Math.min(3,Math.round((e.clientX-drag.start)/drag.w)))
  lens.drag(drag.origin+(e.clientX-drag.x)/drag.w)
+})
+// A notification can open while the dock still owns a captured finger.
+// Discard that gesture even if the dialog closes before the finger lifts.
+function cancelTabDrag(){
+ if(!drag)return
+ drag=null
+ blockTap=true
+ dock.classList.remove('tracking','held')
+ lens.mount(page)
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)cancelTabDrag()
 })
 function releaseLens(e){
  if(!drag||e.pointerId!==drag.id)return
@@ -251,6 +273,7 @@ function closeSheet(){
  exitDialog()
 }
 function releaseFocus(){
+ pageTouches.release()
  $('header').inert=main.inert=dock.inert=false
  const target=origin
  origin=null
@@ -274,34 +297,44 @@ function dismiss(){
  const previous=dialogMotion.current()
  const last=stack.pop()
  setSheetMode(last.editor,last.prompt,last.searching)
+ viewBlocks.pause($('.sheet-body'))
  sheet.replaceChildren(...last.nodes)
  if(last.day!==today())refreshDialogDay()
  const wheels=sheet.querySelectorAll('.wheel')
  wheels.forEach((w,i)=>w.scrollTop=last.wheels[i])
- $('.sheet-body').scrollTop=last.scroll
+ const body=$('.sheet-body')
+ body.scrollTop=last.scroll
+ viewBlocks.resume(body)
  callback=last.callback
  observeSheet()
  $('#dialog-title').focus({preventScroll:true})
  if($('#number-form'))previewDates()
  dialogMotion.present(previous,true)
 }
-function show(title,body,footer='',type=''){
+function show(title,body,footer='',type='',populate){
  finishExit()
  $('output').hidden=true
  const previous=layer.hidden?null:dialogMotion.current()
  if(previous){
    stack.push({searching:sheet.classList.contains('searching'),nodes:[...sheet.childNodes],day:today(),wheels:[...sheet.querySelectorAll('.wheel')].map(w=>w.scrollTop),scroll:$('.sheet-body').scrollTop,editor:sheet.classList.contains('editor'),prompt:sheet.classList.contains('prompt'),callback})
  }else{
+  cancelTabDrag()
+  pageMotion?.cancel()
+  pageTouches.hold()
   origin=document.activeElement
   originRing=!!origin?.matches('button:focus-visible:not(.touch-return)')
  }
  $('header').inert=main.inert=$('nav').inert=true
  setSheetMode(!!footer,body.startsWith('<p>'),type==='search')
+ if(type==='search')prepareSearch()
+ else clearSearchRoom()
  const nested=stack.length>0
+ viewBlocks.pause($('.sheet-body'))
  sheet.innerHTML='<div class="between sheet-head"><h2 id="dialog-title" tabindex="-1">'+esc(title)+'</h2><button type="button" class="round glass" aria-label="'+t(nested?'返回':'关闭')+'" onclick="dismiss()">'+icon(nested?'previous':'x')+'</button></div><div class="sheet-pane"><div class="sheet-body" tabindex="-1">'+body+'</div><div class="edge top" aria-hidden="true"></div><div class="edge bottom" aria-hidden="true"></div></div>'+footer
+ populate?.()
  $('aside').hidden=false
  observeSheet()
- $('#dialog-title').focus({preventScroll:true})
+ $(type==='search'?'#query':'#dialog-title').focus({preventScroll:true})
  dialogMotion.present(previous)
 }
 function ask(title,body,label,fn){
@@ -338,12 +371,51 @@ function keepVisible(){
  const bottom=error?error.getBoundingClientRect().bottom:field.bottom
  const height=bottom-field.top
  const inset=Math.max(0,Math.min(14,(box.height-height)/2))
- if(bottom>box.bottom-inset||field.top<box.top+inset)
-  scroller.scrollTop+=field.top-box.top-Math.max(0,(box.height-height)/2)
+ const down=bottom-box.bottom+inset,up=field.top-box.top-inset
+ // A focus change should only scroll the form by the part that is clipped.
+ if(up<-.5||height>box.height)scroller.scrollTop+=up
+ else if(down>.5)scroller.scrollTop+=down
 }
-window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(keepVisible))
-window.addEventListener('resize',()=>requestAnimationFrame(keepVisible))
-sheet.addEventListener('focusin',()=>requestAnimationFrame(keepVisible))
+let focusFrame=0,keyboardPx=0,keyboardHeight=0,searchTimeout
+function clearSearchRoom(){
+ clearTimeout(searchTimeout)
+ layer.classList.remove('expect-keyboard')
+ layer.style.removeProperty('--search-room')
+}
+function prepareSearch(){
+ // A focused search immediately requests the Android keyboard. Avoid
+ // rasterizing a tall result card only to crop it on the following frame.
+ if(!native||keyboardPx||innerHeight<=500)return
+ const room=keyboardHeight?innerHeight-keyboardHeight-24:Math.round(innerHeight*.575)
+ layer.style.setProperty('--search-room',Math.min(654,Math.max(220,room))+'px')
+ layer.classList.add('expect-keyboard')
+ // Physical keyboards and floating IMEs may not send a bottom inset.
+ searchTimeout=setTimeout(clearSearchRoom,380)
+}
+function scheduleField(){
+ if(!layer.hidden&&!focusFrame)focusFrame=requestAnimationFrame(()=>{
+  focusFrame=0
+  keepVisible()
+ })
+}
+function setKeyboardInset(px){
+ keyboardPx=Math.max(0,Number(px)||0)
+ const inset=Math.min(innerHeight,Math.round(keyboardPx/(devicePixelRatio||1)))
+ if(inset)keyboardHeight=inset
+ clearSearchRoom()
+ const visible=innerHeight-inset
+ layer.classList.toggle('shallow',visible<230)
+ if(layer.classList.contains('searching'))refreshSearchHint()
+ layer.style.bottom=inset?inset+'px':''
+ layer.classList.toggle('compact',!!inset&&visible<=500)
+ layer.classList.toggle('short',!!inset&&visible<=325)
+ dialogMotion.viewport()
+ scheduleField()
+}
+layer.classList.toggle('shallow',innerHeight<230)
+window.visualViewport?.addEventListener('resize',scheduleField)
+window.addEventListener('resize',()=>setKeyboardInset(keyboardPx))
+sheet.addEventListener('focusin',scheduleField)
 
 function syncReminders(){
  if(!native?.sync||unreadable!==null)return true
@@ -367,7 +439,10 @@ function save(next,msg,rev=true,recover=false){
  cards=next
  const synced=syncReminders()
  closeSheet()
- render()
+ // Settings have no record list. Preserve all controls when importing or
+ // adding from this tab; only the search and notification indicators change.
+ if(page===3)refreshToolbar(cards)
+ else render()
  toast(synced?msg:t('提醒稍后同步'),rev)
  return true
 }
@@ -375,14 +450,16 @@ function revert(){if(undo)save(undo,t('已撤销'),false)}
 function goBack(){if(layer.classList.contains('leaving'))return;if(!$('aside').hidden)dismiss();else if(page)go(0);else native?.leave()}
 let pageMotion
 function go(n){
+ cancelTabDrag()
+ pageTouches.release()
  const previous=page
  const switching=n!==page&&layer.hidden
  if(n===1&&page!==1)resetCalendar()
+ if(previous!==n)$('output').hidden=true
  page=n
  closeSheet()
- render()
  main.scrollTop=0
- syncEdges()
+ render()
  pageMotion?.cancel()
  if(switching&&motionOK()){
   pageMotion=main.animate([
@@ -398,12 +475,21 @@ function orderedCards(){
  return cards.map(card=>({card,date:due(card)}))
   .sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0).map(entry=>entry.card)
 }
+let lastToolbar
+function refreshToolbar(list){
+ const now=today()
+ const tools=toolbar(list.some(c=>start(c)<=now))
+ if(tools!==lastToolbar){
+  $('header').innerHTML=tools
+  lastToolbar=tools
+ }
+}
 function render(){
  applyTheme()
  const list=page===0?orderedCards():cards
- $('header').innerHTML=toolbar(list.some(c=>start(c)<=today()))
+ refreshToolbar(list)
  main.classList.toggle('secondary',page!==0)
- main.innerHTML=[home,agenda,journal,settings][page](list)
+ viewBlocks.write(main,[home,agenda,journal,settings][page](list))
  syncEdges()
  requestAnimationFrame(syncEdges)
  syncDock()
@@ -458,14 +544,20 @@ function edit(i=-1){
  }
  previewDates()
  form.oninput=e=>{
-   clearError()
-   if(e.target.name==='carrier'||e.target.name==='cycle_days'){
-    const p=getPlans().find(([carrier,days])=>carrier===form.elements.carrier.value&&days===+form.elements.cycle_days.value)
+   const key=e.target.name,changedPlan=e.target===form
+   const invalid=form.querySelector('[aria-invalid]')
+   if(invalid){
+    const date=invalid.contains($('#dateValue'))
+    if(date?key==='last_action_date':changedPlan||key===invalid.name||
+      (invalid.name==='remind_days'&&key==='cycle_days'&&form.elements.remind_days.validity.valid&&
+       +form.elements.remind_days.value<+form.elements.cycle_days.value))clearError()
+   }
+   if(changedPlan||key==='carrier'||key==='cycle_days'){
+    const p=getPlans()[currentPlan()]
     $('#presetValue').textContent=p?p[0]+' · '+durationText(p[1]):t('自定义')
    }
-   if(e.target===form||['cycle_days','remind_days','last_action_date'].includes(e.target.name))previewDates()
+   if(changedPlan||['cycle_days','remind_days','last_action_date'].includes(key))previewDates()
  }
- form.onchange=clearError
  function invalid(key,msg){
    const field=key==='last_action_date'?$('#dateValue').parentElement:form.elements.namedItem(key)
    field.setAttribute('aria-invalid','true')
@@ -504,14 +596,8 @@ function edit(i=-1){
  function commit(x){
  if(layer.hidden||layer.classList.contains('leaving'))return
  if(!save(i<0?[...cards,x]:cards.map((v,k)=>k===i?x:v),t('号码已保存')))return
- if(page!==0)go(0)
  if(i<0&&native&&!native.enabled()&&cards.length===1)ask(t('开启通知标题'),t('通知询问',timeText()),t('开启通知'),()=>{closeSheet();toggle()})
  }
-}
-function plan(k){
- let f=$('form').elements,p=getPlans()[k]||['',90,14,'']
- if(f.namedItem('name').value===f.carrier.value)f.namedItem('name').value=''
- ;['carrier','cycle_days','remind_days','action'].forEach((key,j)=>f[key].value=p[j])
 }
 function file(name,data,type){
  if(native)return native.save(name,data)
@@ -554,10 +640,15 @@ function refreshDialogDay(){
  if($('#inbox'))refreshInbox()
 }
 function refreshApp(){
- if(currentLanguage()!==locale)updateLanguage()
- if(day!==today())refreshDay()
+ const languageChanged=currentLanguage()!==locale,dayChanged=day!==today()
+ if(languageChanged)updateLanguage()
+ if(dayChanged)refreshDay()
  if(localStorage.pendingSync)syncReminders()
- render()
+ if(languageChanged||dayChanged)render()
+ else{
+  applyTheme()
+  refreshSettings()
+ }
 }
 setInterval(()=>{if(day!==today())refreshApp()},30000)
 
@@ -588,7 +679,7 @@ function themeMenu(){
  const mode=localStorage.theme||'system'
  show(t('外观模式'),Object.entries(modes()).map(([id,label])=>'<button class="line" onclick="setTheme(this.dataset.mode)" data-mode="'+id+'">'+label+'<span>'+(id===mode?icon("check"):"")+'</span></button>').join(''))
 }
-function setTheme(mode){localStorage.theme=mode;closeSheet();render()}
+function setTheme(mode){localStorage.theme=mode;closeSheet();applyTheme();refreshSettings()}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)
 
 
@@ -612,6 +703,7 @@ function syncSheet(){
 const sheetObserver=new ResizeObserver(syncSheet)
 function observeSheet(){
  sheetObserver.disconnect()
+ if(layer.classList.contains('searching'))refreshSearchHint()
  const scroller=$('.sheet-body')
  scroller.onscroll=syncSheet
  sheetObserver.observe(scroller)

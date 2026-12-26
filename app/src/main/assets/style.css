@@ -8,7 +8,7 @@ body{--w:min(100vw,520px);--ink:255 255 255;--base:0 0 0;--muted:#ddd;--shade:#2
 body.day{--ink:8 8 8;--base:255 255 255;--shade:#ddd;--muted:#343434;--inversion:1;color-scheme:light}
 .sky{position:fixed;inset:0;max-width:520px;margin:auto;background:radial-gradient(ellipse at 90% 66%,var(--shade),transparent 48%),rgb(var(--base));z-index:-1}
 .sky:after{content:"";position:absolute;inset:0 0 auto;height:var(--w);background:url(sky.png) center top/100% auto no-repeat;filter:grayscale(1) brightness(.8) contrast(1.18) invert(var(--inversion));mask-image:linear-gradient(transparent,#000 14%,#000 40%,#0006 63%,transparent 87%)}
-.glass{background:linear-gradient(115deg,#ffffff20,#ffffff09 54%,#ffffff15),rgb(var(--base)/.34);border:1px solid rgb(var(--ink)/.18);border-top-color:#ffffff65;box-shadow:inset 0 1px 3px #ffffff15,0 7px 22px #0002;backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%);border-radius:25px}
+.glass{background:linear-gradient(115deg,#ffffff20,#ffffff09 54%,#ffffff15),rgb(var(--base)/.34);border:1px solid rgb(var(--ink)/.18);border-top-color:#ffffff65;box-shadow:inset 0 1px 3px #ffffff15,0 7px 22px #0002;border-radius:25px}
 :where(.day) .glass{background:linear-gradient(125deg,#ffffffaf,#ffffff30,#00000007),#ffffff68;border-color:#0002;border-top-color:white;box-shadow:inset 0 1px 3px white,0 6px 20px #0001}
 button,input,select,textarea{font:inherit;color:inherit;border:0}
 button{background:none;padding:0;cursor:pointer;transition:transform .16s ease;touch-action:manipulation}
@@ -30,6 +30,7 @@ html,body{height:100%;overflow:hidden;overscroll-behavior:none}
    expands its layout width and moves fixed controls during a tab change. */
 body{position:relative;--bar:68px;--dock:calc(94px + env(safe-area-inset-bottom));--above:0;--below:0}
 main{position:absolute;inset:0;max-width:520px;margin:auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:none;scrollbar-width:none;padding:var(--bar) 18px var(--dock);scroll-padding:calc(var(--bar) + 14px) 0 var(--dock)}
+main.paused{overflow-y:hidden}
 main::-webkit-scrollbar,.sheet-body::-webkit-scrollbar{display:none}
 header{position:fixed;top:0;left:0;right:0;height:var(--bar);max-width:520px;margin:auto;padding:0 18px;z-index:2}
 
@@ -100,7 +101,6 @@ body .header-sky{
  position:fixed;bottom:0;left:0;right:0;margin:auto;max-width:520px;z-index:1;
  height:calc(107px + env(safe-area-inset-bottom));pointer-events:none;
  background:linear-gradient(transparent,rgb(var(--base)/.18) 30%,rgb(var(--base)/.92) 98%);
- -webkit-backdrop-filter:blur(1.7px);backdrop-filter:blur(1.7px);
  -webkit-mask-image:linear-gradient(transparent,black 32%);mask-image:linear-gradient(transparent,black 32%)
 }
 nav,aside.from-plus{
@@ -108,7 +108,7 @@ nav,aside.from-plus{
  --dock-bottom:calc(10px + env(safe-area-inset-bottom));
  --size:62px;--sep:8px;--gap:14px;--rim:4px;
  --rail:calc(100% - var(--size) - var(--sep));
- --selected:#50a9ff;--surface:rgb(61 61 63/.56);--glint:#ffffff50;
+ --selected:#50a9ff;--core:rgb(38 38 40/.19);--surface:rgb(61 61 63/.56);--glint:#ffffff50;
  --shadow:0 3px 15px #0002,0 .5px 2px #0001;
  --reflections:inset 0 .67px var(--glint),inset 0 -.6px #ffffff29,
   inset .65px 0 #ffffff11,inset -.65px 0 #ffffff0c,inset 0 1px 2.4px #ffffff12;
@@ -118,14 +118,16 @@ nav{
  width:var(--dock-width);height:var(--size);z-index:2;gap:0;
 }
 .day nav,.day aside.from-plus{
- --selected:#0069e2;--surface:rgb(255 255 255/.57);--glint:#fffffffa;
+ --selected:#0069e2;--core:rgb(255 255 255/.31);--surface:rgb(255 255 255/.57);--glint:#fffffffa;
  --shadow:0 4px 16px #00000012,0 0 0 .6px #00000012;
  --reflections:inset 0 .67px var(--glint),inset 0 -.67px #ffffffe5,
   inset 1px 0 1px #ffffff9e,inset -1px 0 1px #ffffff84
 }
 nav::before,nav .create{
  position:absolute;inset:0 auto 0 0;border-radius:100px;width:var(--rail);
- background:linear-gradient(145deg,#ffffff09,transparent 32%,transparent 69%,#ffffff07),var(--surface);
+ /* Leave the lip transparent and diffuse the text passing under the glyphs. */
+ --frost:linear-gradient(transparent,var(--core) 21%,var(--core) 75%,transparent);
+ background:var(--frost),linear-gradient(145deg,#ffffff09,transparent 32%,transparent 69%,#ffffff07),var(--surface);
  box-shadow:var(--reflections),var(--shadow);
  -webkit-backdrop-filter:blur(6px) saturate(180%);backdrop-filter:blur(6px) saturate(180%)
 }
@@ -141,7 +143,7 @@ nav [data-tab],nav .ink{
  font-size:10px;font-weight:500;line-height:12px;white-space:nowrap
 }
 nav svg{height:25px;width:25px}
-nav .create{inset:0 0 0 auto;width:var(--size);height:var(--size);transition:scale .3s cubic-bezier(.23,.88,.24,1.32)}
+nav .create{--frost:radial-gradient(closest-side,var(--core) 55%,transparent 97%);inset:0 0 0 auto;width:var(--size);height:var(--size);transition:scale .3s cubic-bezier(.23,.88,.24,1.32)}
 nav .create svg{width:30px;height:30px;stroke-width:2}
 nav .create:active{scale:.94}
 nav [data-tab]:active{opacity:1;transform:none}
@@ -179,10 +181,9 @@ nav .lens::before,nav .lens::after{
  content:'';position:absolute;inset:0;border-radius:inherit
 }
 nav .lens::before{
- backdrop-filter:blur(2px) saturate(1.2) brightness(.87);
  background:rgb(255 255 255/.13);opacity:calc(1 - var(--up))
 }
-.day nav .lens::before{background:rgb(0 0 0/.042);backdrop-filter:blur(2px) saturate(1.2) brightness(.966)}
+.day nav .lens::before{background:rgb(0 0 0/.042)}
 nav .lens::after{
  background:radial-gradient(ellipse at 12% 0%,#ffffff24,transparent 55%),#ffffff0b;
  box-shadow:inset 0 .85px #fffb,inset 0 -.8px #ffffff5c,inset 0 0 4px #fff3,0 3px 12px #0003;
@@ -212,7 +213,7 @@ nav .tabs button:focus-visible{outline-offset:-3px}
  nav .lens::before,nav .lens::after{backdrop-filter:none!important}
 }
 
-/* Center dialogs in the usable viewport. The IME resizes this viewport on Android. */
+/* Center dialogs in the usable viewport. The Android host supplies the keyboard inset. */
 aside{
  --gutter:clamp(16px,5.2vw,30px);
  --gap:clamp(18px,5vh,48px);
@@ -269,7 +270,7 @@ form>.picker-title:first-child{margin-top:5px}
 @media(prefers-reduced-motion:no-preference){
  output:not([hidden]){animation:notice .21s ease-out}
 }
-@keyframes notice{from{opacity:0;transform:translate(-50%,-50%) scale(.94)}}
+@keyframes notice{from{opacity:0;transform:translate(-50%,7px) scale(.975)}}
 .identity{padding:10px 0 15px;border-bottom:1px solid var(--line)}
 .identity strong{font-size:19px}
 .identity p{margin:3px 0 0}
@@ -285,8 +286,16 @@ input::placeholder,textarea::placeholder{color:rgb(var(--ink)/.62)}
 :is(input,select,textarea):focus{border-color:rgb(var(--ink)/.85);box-shadow:0 0 0 3px var(--soft)}
 [aria-invalid]{border:2px dashed currentColor}
 .error{display:block;font-weight:600;margin-top:5px;color:rgb(var(--ink))}
-output{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgb(var(--base)/.96);border:1px solid var(--line);border-radius:22px;z-index:8;padding:10px 18px;width:max-content;max-width:90%;box-shadow:0 4px 20px #0003}
-output button{margin-left:12px;font-weight:600;min-height:44px;padding:0 8px}
+/* Block the entire status surface so touching the message cannot hit a
+   record below it. The fixed dock stays reachable, including the add action. */
+output{
+ position:fixed;bottom:calc(var(--dock) - 5px);left:50%;transform:translateX(-50%);
+ z-index:8;display:flex;align-items:center;gap:10px;width:max-content;max-width:min(90%,448px);
+ min-height:48px;padding:4px 16px;line-height:1.4;overflow-wrap:anywhere;
+ pointer-events:auto;touch-action:manipulation
+}
+aside:not([hidden]):not(.leaving)~output{top:calc(var(--bar) + 8px);bottom:auto}
+output button{flex:none;font-weight:650;min-height:44px;min-width:44px;padding:0 4px}
 @media(max-width:360px){
  main{padding-inline:12px}body{--bar:60px}header{padding-inline:12px}
  .row{padding:13px;gap:10px}.chip{width:38px;height:38px}.chip svg{width:22px}
@@ -338,7 +347,7 @@ output button{margin-left:12px;font-weight:600;min-height:44px;padding:0 8px}
 
 
 
-button.picker{display:flex}output{pointer-events:none}output button{pointer-events:auto}
+button.picker{display:flex}
 [hidden]{display:none!important}
 
 nav svg{overflow:visible;transform-origin:center}

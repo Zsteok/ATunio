@@ -1219,6 +1219,16 @@ const messages={
   "fr": "Numéros à renouveler : {0} Touchez pour les afficher",
   "pt": "Números a renovar: {0} Toque para ver"
  },
+ "搜索": {
+  "zh-CN": "搜索",
+  "zh-TW": "搜尋",
+  "en": "Search",
+  "ja": "検索",
+  "de": "Suchen",
+  "es": "Buscar",
+  "fr": "Rechercher",
+  "pt": "Buscar"
+ },
  "搜索号码": {
   "zh-CN": "搜索号码",
   "zh-TW": "搜尋號碼",

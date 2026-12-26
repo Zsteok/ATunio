@@ -37,8 +37,10 @@ const root='docs/images'
       await snap('home')
       await page.evaluate(()=>{setTheme('day');go(1)})
       await snap('agenda')
+      await page.evaluate(()=>{setTheme('night');go(0);findNumber()})
+      await snap('search')
       await page.evaluate(()=>{
-        setTheme('night');go(0);$('.create').click();presetPicker();pickPlan(0)
+        closeSheet();$('.create').click();presetPicker();pickPlan(0)
       })
       await snap('add')
       await page.close()

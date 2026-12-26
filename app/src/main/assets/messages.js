@@ -1232,12 +1232,12 @@ const messages={
  "名称、运营商或尾号": {
   "zh-CN": "名称、运营商或尾号",
   "zh-TW": "名稱、電信業者或末四碼",
-  "en": "Name, carrier or last digits",
+  "en": "Name, carrier or digits",
   "ja": "名前、通信会社、下4桁",
-  "de": "Name, Anbieter, Endziffern",
-  "es": "Nombre, operador o últimas cifras",
-  "fr": "Nom, opérateur ou derniers chiffres",
-  "pt": "Nome, operadora ou últimos dígitos"
+  "de": "Name, Netz, Endziffern",
+  "es": "Nombre, red o cifras",
+  "fr": "Nom, réseau ou chiffres",
+  "pt": "Nome, rede ou dígitos"
  },
  "没有匹配的号码": {
   "zh-CN": "没有匹配的号码",
@@ -1618,5 +1618,25 @@ const messages={
   "es": "Guardado, se volverá a sincronizar al abrir la aplicación",
   "fr": "Enregistré, nouvel essai de synchronisation à la prochaine ouverture",
   "pt": "Salvo, nova tentativa de sincronização na próxima abertura"
+ },
+ "返回": {
+  "zh-CN": "返回",
+  "zh-TW": "返回",
+  "en": "Back",
+  "ja": "戻る",
+  "de": "Zurück",
+  "es": "Volver",
+  "fr": "Retour",
+  "pt": "Voltar"
+ },
+ "名称、运营商或号码": {
+  "zh-CN": "名称、运营商或号码",
+  "zh-TW": "名稱、電信業者或號碼",
+  "en": "Name, carrier or number",
+  "ja": "名前、通信会社、番号",
+  "de": "Name, Netz, Nummer",
+  "es": "Nombre, red o número",
+  "fr": "Nom, réseau ou numéro",
+  "pt": "Nome, rede ou número"
  }
 }

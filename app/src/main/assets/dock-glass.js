@@ -48,7 +48,8 @@
   const canvas=document.createElement('canvas')
   canvas.width=top?2:Math.round(width*2)
   canvas.height=Math.round(height*3)
-  const ctx=canvas.getContext('2d')
+  // This tiny canvas is a CPU-generated lookup table, never a display surface.
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
   const map=ctx.createImageData(canvas.width,canvas.height)
   for(let row=0,k=0;row<canvas.height;row++){
    const y=(row+.5)*height/canvas.height,dy=y-radius
@@ -119,8 +120,17 @@
   const r=h/2,arc='a'+r+' '+r+' 0 0 1 0 '
   return 'M'+(x+r)+' '+y+'H'+(x+w-r)+arc+h+'H'+(x+r)+arc+(-h)+'Z'
  }
- let lastSize=''
+ const modal=document.querySelector('aside')
+ const geometries=new Map()
+ let lastSize='',deferred=false,refreshTimer
+ // adjustResize may shrink and restore the viewport within a single route
+ // change. Do not rasterize an obscured dock or rebuild filters mid-flight.
  function layout(){
+  if(lastSize&&!modal.hidden){
+   deferred=true
+   return
+  }
+  deferred=false
   const bar=rail.getBoundingClientRect(),box=fade.getBoundingClientRect()
   const w=parseFloat(getComputedStyle(rail,'::before').width),h=rail.offsetHeight
   if(!(w>=h&&h>0))return
@@ -134,12 +144,20 @@
    '<stop offset=".6" stop-color="white"/></linearGradient><path fill-rule="evenodd" d="'+shape+'" fill="url(#g)"/></svg>'
   fade.style.maskImage='url("data:image/svg+xml,'+encodeURIComponent(mask)+'")'
   const lensWidth=parseFloat(rail.style.getPropertyValue('--rest-w'))
-  const size=w+'x'+h+'x'+lensWidth+'x'+topBand.offsetWidth
+  const size=[w,h,lensWidth,topBand.offsetWidth,topBand.offsetHeight].join('x')
   if(!supported||!lensWidth||lastSize===size)return
-  lastSize=size
   try{
-   optics.replaceChildren(filter('dock-glass',w,h),filter('plus-glass',h,h),filter('selection-glass',lensWidth,h-8),
-    filter('header-glass',topBand.offsetWidth,topBand.offsetHeight))
+   let filters=geometries.get(size)
+   if(!filters){
+    filters=[filter('dock-glass',w,h),filter('plus-glass',h,h),filter('selection-glass',lensWidth,h-8),
+     filter('header-glass',topBand.offsetWidth,topBand.offsetHeight)]
+   }
+   // Keep only the last three geometries (portrait, compact and landscape).
+   geometries.delete(size)
+   geometries.set(size,filters)
+   if(geometries.size>3)geometries.delete(geometries.keys().next().value)
+   optics.replaceChildren(...filters)
+   lastSize=size
    topBand.classList.add('refracting')
    rail.classList.add('refracting')
   }catch{
@@ -148,6 +166,11 @@
    topBand.classList.remove('refracting')
   }
  }
+ new MutationObserver(()=>{
+  clearTimeout(refreshTimer)
+  // Let the operating system release the keyboard before the last size check.
+  if(deferred&&modal.hidden)refreshTimer=setTimeout(layout,90)
+ }).observe(modal,{attributes:true,attributeFilter:['hidden']})
  const observer=new ResizeObserver(layout)
  observer.observe(rail)
  observer.observe(fade)

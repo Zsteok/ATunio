@@ -55,7 +55,7 @@ function rows(list){
 function row(c,i){
  const n=days(c)
  const status=n<0?t('逾期'):n===0?t('今天到期'):n<=c.remind_days?t('临期'):''
- return `<button class="row glass sim-row" onclick="detail(${i})">
+ return `<button class="row glass sim-row" data-card="${i}" onclick="detail(${i})">
  ${dial(c,n)}<div class="grow"><b>${esc(c.name)}</b><small>${esc(phone(c))}</small></div>
  <div class="time-left"><div class="days">${status?'<span class="state">'+status+'</span>':''}${n?Math.abs(n)+' <span>'+unit(n)+'</span>':''}</div><small class="deadline">${dueLabel(c)}</small></div>
  </button>`
@@ -66,42 +66,104 @@ function home(list){
  const hero=`<button class="hero" onclick="detail(${cards.indexOf(c)})"><div class="mini">${icon('cal')} ${n<0?t('已逾期'):n===0?t('保号截止日'):t('距离最近到期')}</div>
  <strong>${n===0?t('今天'):Math.abs(n)+'<em>'+unit(n)+'</em>'}</strong>
  <div class="hero-caption"><span class="cut">${esc(c.name)}</span><span>· ${dueLabel(c)}</span>${icon('more')}</div></button>`
- if(sort)list.sort((a,b)=>a.name.localeCompare(b.name,locale))
+ if(sort)list.sort(byName)
  return hero+`<div class="title"><div class="flex">${t('我的号码')} <span class="count">${cards.length}</span></div>
- <button class="order" onclick="sort=1-sort;localStorage.sort=String(sort);render()">${icon('sort')} ${sort?t('按名称'):t('按到期日')}</button></div>`+rows(list)
+ <button class="order" onclick="changeOrder(this)">${icon('sort')} ${sort?t('按名称'):t('按到期日')}</button></div>`+rows(list)
+}
+const byName=(a,b)=>a.name.localeCompare(b.name,locale)
+function changeOrder(button){
+ const nodes=Array.from(main.querySelectorAll(':scope > .sim-row'))
+ const item=node=>cards[+node.dataset.card]
+ const byCard=new Map(nodes.map(node=>[item(node),node]))
+ const positions=new Map()
+ const animate=motionOK()&&nodes.length<=100
+ if(animate){
+  for(const node of nodes)positions.set(node,node.getBoundingClientRect().top)
+ }
+ sort=1-sort
+ localStorage.sort=String(sort)
+ button.innerHTML=icon('sort')+' '+t(sort?'按名称':'按到期日')
+ const ordered=orderedCards()
+ if(sort)ordered.sort(byName)
+ // Reuse cards and keep the toolbar, focus and scroll position intact.
+ main.append(...ordered.map(card=>byCard.get(card)))
+ if(!animate)return
+ const moves=[]
+ for(const row of nodes){
+  const box=row.getBoundingClientRect(),dy=positions.get(row)-box.top
+  if(box.bottom<=0||box.top>=innerHeight||!dy)continue
+  moves.push([row,Math.max(-16,Math.min(16,dy))])
+ }
+ for(const [row,y] of moves)row.animate([
+  {opacity:.56,transform:'translateY('+y+'px)'},{opacity:1,transform:'none'}
+ ],{duration:230,easing:'cubic-bezier(.23,.78,.24,1)'})
 }
 function findNumber(){
- show(t('搜索号码'),`<div id="matches" aria-live="polite"></div>`)
+ show(t('搜索号码'),'<div id="matches"></div>','','search')
  const search=document.createElement('div')
  search.className='find-tools'
- search.innerHTML=`<div class="query">${icon('find')}<input id="query" type="search" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="${t('搜索号码')}" placeholder="${t('名称、运营商或尾号')}">${iconAction('x',t('清除'),'resetQuery()')}</div>
- <div class="choices" role="group"><button aria-pressed="true">${t('全部')}</button><button aria-pressed="false">${t('待处理')}</button></div>`
+ const hint=t(mask?'名称、运营商或尾号':'名称、运营商或号码')
+ const scope=(label,active)=>'<button aria-pressed="'+active+'"><span>'+t(label)+'</span><small></small></button>'
+ search.innerHTML=`<div class="query">${icon('find')}<input id="query" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" aria-label="${t('搜索号码')}" placeholder="${esc(hint)}">${iconAction('x',t('清除'),'resetQuery()')}</div>
+ <div class="choices" role="group" aria-label="${t('搜索号码')}">${scope('全部',true)}${scope('待处理',false)}</div>`
  sheet.insertBefore(search,$('.sheet-pane'))
- const q=$('#query'),buttons=search.querySelectorAll('.choices button')
- const list=orderedCards()
- let pending=false
+ const q=$('#query'),matches=$('#matches'),choices=search.querySelector('.choices')
+ const buttons=[...choices.querySelectorAll('button')],clear=search.querySelector('.round')
  const clean=s=>s.normalize('NFKC').trim().toLocaleLowerCase(locale)
- function filter(){
-  const query=clean(q.value),digits=asDigits(query)
-  const result=list.filter(c=>{
-   if(pending&&days(c)>c.remind_days)return false
-   const number=asDigits(c.phone)
-   return !query||clean(c.name).includes(query)||clean(c.carrier).includes(query)||
-    (digits&&!/[^0-9+().\s-]/.test(query)&&(mask?number.slice(-4):number).includes(digits))
-  })
-  search.querySelector('.round').hidden=!q.value
-  $('#matches').innerHTML=rows(result)||`<p class="center">${t('没有匹配的号码')}</p>`
+ let pending=false,index=[],indexedDate='',previous
+ // Keep normalized text and result nodes for the lifetime of this search only.
+ function rebuild(){
+  indexedDate=today()
+  const list=orderedCards()
+  matches.innerHTML=rows(list)
+  index=list.map((card,i)=>({
+   name:clean(card.name),carrier:clean(card.carrier),
+   digits:mask?asDigits(card.phone).slice(-4):asDigits(card.phone),
+   due:start(card)<=indexedDate,node:matches.children[i]
+  }))
+  previous=null
+ }
+ function filter(scopeChange=false){
+  if(!matches.isConnected)return
+  const before=previous?sheet.offsetHeight:0
+  if(indexedDate!==today())rebuild()
+  const query=clean(q.value),digits=/^[0-9+().\s-]+$/.test(query)?asDigits(query):''
+  const all=!query?index:index.filter(e=>e.name.includes(query)||e.carrier.includes(query)||(digits&&e.digits.includes(digits)))
+  const due=all.filter(entry=>entry.due)
+  const result=pending?due:all
+  clear.hidden=!q.value
+  buttons[0].querySelector('small').textContent=all.length
+  buttons[1].querySelector('small').textContent=due.length
+  if(previous&&previous.length===result.length&&result.length&&result.every((item,i)=>item===previous[i])){
+   if(scopeChange)$('.sheet-body').scrollTop=0
+   return
+  }
+  const first=!previous
+  previous=result
+  if(result.length){
+   if(!first||result.length!==index.length){
+    const visible=document.createDocumentFragment()
+    for(const item of result)visible.appendChild(item.node)
+    matches.replaceChildren(visible)
+   }
+  }else{
+   const empty=pending&&!query
+   matches.innerHTML='<div class="search-empty">'+icon(empty?'ring':'find')+
+    '<p>'+t(empty?'暂时没有待处理的号码':'没有匹配的号码')+'</p></div>'
+  }
   $('.sheet-body').scrollTop=0
   syncSheet()
+  if(!first)dialogMotion.resizeCard(before,scopeChange,pending)
  }
  buttons.forEach((button,i)=>button.onclick=()=>{
+  if(pending===!!i)return
   pending=!!i
   buttons.forEach(b=>b.setAttribute('aria-pressed',b===button))
-  search.querySelector('.choices').style.setProperty('--choice',i)
-  filter()
+  choices.style.setProperty('--choice',i)
+  filter(true)
  })
- q.oninput=filter
- q.onkeydown=e=>{if(e.key==='Enter')q.blur()}
+ q.oninput=()=>filter()
+ q.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();q.blur()}}
  filter()
  q.focus({preventScroll:true})
 }
@@ -109,7 +171,7 @@ function resetQuery(){
  const input=$('#query')
  input.value=''
  input.oninput()
- input.focus()
+ input.focus({preventScroll:true})
 }
 // A notification can arrive while a picker, confirmation or draft is open.
 // Keep the whole dialog stack intact until the user has finished with it.
@@ -126,7 +188,7 @@ function showPendingInbox(){
 }
 function inboxContent(){
  const list=orderedCards().filter(c=>days(c)<=c.remind_days)
- return `<button class="line" onclick="dismiss();if(layer.hidden)go(3)">${t('通知设置')}<span>${native?.enabled()?timeText():t('未开启')} ${icon('more')}</span></button>
+ return `<button class="line" onclick="go(3)">${t('通知设置')}<span>${native?.enabled()?timeText():t('未开启')} ${icon('more')}</span></button>
  ${list.length?'<p>'+t('已进入提醒期')+' · '+list.length+'</p>'+rows(list):symbol('ring')+'<p class="center">'+t('暂时没有待处理的号码')+'</p>'}`
 }
 function refreshInbox(){
@@ -149,7 +211,7 @@ function moveAgenda(step){
  date.setUTCMonth(date.getUTCMonth()+step)
  calendarMonth=date.toISOString().slice(0,7)
  calendarFilter=calendarMonth
- refreshAgenda()
+ refreshAgenda(step)
 }
 function selectAgenda(date){
  if(!date)resetCalendar()
@@ -159,12 +221,22 @@ function selectAgenda(date){
  }
  refreshAgenda()
 }
-function refreshAgenda(){
+function animateMonth(grid,step){
+ if(!motionOK()||!grid)return
+ const direction=Math.sign(step)
+ if(!direction){
+  grid.querySelector('[aria-pressed=true] span')?.animate(
+    {transform:['scale(.88)','scale(1)']},{duration:170,easing:'ease-out'})
+  return
+ }
+ grid.animate([{opacity:.63,transform:'translateX('+(direction*12)+'px)'},{opacity:1,transform:'none'}],
+  {duration:200,easing:'cubic-bezier(.22,.77,.24,1)'})
+}
+function refreshAgenda(step=0){
  const scroll=main.scrollTop
  render()
  main.scrollTop=scroll
- const cells=$('.month-grid')
- if(motionOK()&&cells)cells.animate([{opacity:.55},{opacity:1}],{duration:200})
+ animateMonth($('.month-grid'),step)
 }
 function monthlyGrid(markers){
  const first=calendarMonth+'-01'
@@ -257,7 +329,7 @@ function settings(){
  ${item('out','导出 JSON 备份','','backup()')}
  ${item('in','导入备份','','read()')}</div>
  <p class="help">${t('备份说明')}</p>
- <div class="version"><img src="mark.svg" alt="">ATunio 2.1.2</div>`
+ <div class="version"><img src="mark.svg" alt="">ATunio 2.1.3</div>`
 }
 function toggleMask(){
  mask=!mask;localStorage.mask=mask?'yes':'no'

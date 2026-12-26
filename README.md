@@ -6,12 +6,13 @@
 
 <p align="center"><strong>离线管理多张 SIM 卡、eSIM 和网络号码的保号日期</strong></p>
 <p align="center">简体中文 · <a href="README.en.md">English</a></p>
-<p align="center">Android 8.0+ · 2.1.2 · <a href="LICENSE">MIT</a></p>
+<p align="center">Android 8.0+ · 2.1.3 · <a href="LICENSE">MIT</a></p>
 
 <p align="center">
-  <img src="docs/images/zh-CN-home.jpg" width="31%" alt="深色首页按到期日显示保号倒计时">
-  <img src="docs/images/zh-CN-agenda.jpg" width="31%" alt="浅色月历区分首次提醒日和到期日">
-  <img src="docs/images/zh-CN-add.jpg" width="31%" alt="从加号展开的添加号码表单">
+  <img src="docs/images/zh-CN-home.jpg" width="23%" alt="深色首页按到期日显示保号倒计时">
+  <img src="docs/images/zh-CN-agenda.jpg" width="23%" alt="浅色月历区分首次提醒日和到期日">
+  <img src="docs/images/zh-CN-search.jpg" width="23%" alt="搜索框和全部、待处理两组结果数量">
+  <img src="docs/images/zh-CN-add.jpg" width="23%" alt="从加号展开的添加号码表单">
 </p>
 
 ATunio 根据上次保号日期和周期计算下次截止日期，无需注册账号，也无需联网 图中使用模拟数据
@@ -29,10 +30,11 @@ ATunio 根据上次保号日期和周期计算下次截止日期，无需注册�
 
 | 位置 | 可以做什么 |
 | --- | --- |
-| 首页 | 查看最近到期的号码和周期进度，按到期日或名称排序，搜索名称、运营商或号码 |
+| 首页 | 查看最近到期的号码和周期进度，按到期日或名称排序 |
 | 日程 | 按月份或日期筛选 浅色点表示接下来的首次提醒日，实色点表示截止日 |
 | 记录 | 按月份回看已确认的操作，查看近 7 天、本月和累计次数 |
 | 设置 | 切换外观和语言，管理提醒时间、号码遮挡和 JSON 备份 |
+| 右上角搜索 | 按名称、运营商或号码筛选 选择「待处理」只看需要保号的号码 从详情返回时保留关键词、筛选和列表位置 |
 | 右上角铃铛 | 查看已进入提醒期的号码，包括逾期和今天到期的号码 |
 
 - 支持简体中文、繁体中文、英语、日语、德语、西班牙语、法语和葡萄牙语，外观与语言可独立跟随系统

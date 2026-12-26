@@ -42,22 +42,27 @@ const plusMotion=(()=>{
  function build(){
   // One uniformly scaled surface keeps the labels, clipping and form in
   // sync. CSS sets the pivot to the button centre at every viewport size.
-  const timing={duration:330,fill:'both'}
+  const timing={duration:335,fill:'both'}
   tracks=[
    sheet.animate([
-    {transform:'scale(.105)',opacity:0,easing:'cubic-bezier(.22,.27,.58,.66)'},
-    {transform:'scale(.54)',opacity:.96,offset:.16,easing:'cubic-bezier(.2,.62,.26,1)'},
-    {transform:'scale(1.008)',opacity:1,offset:.80,easing:'ease-in-out'},
+    {transform:'scale(.105)',opacity:0,easing:'cubic-bezier(.25,.18,.6,.55)'},
+    {transform:'scale(.51)',opacity:.96,offset:.21,easing:'cubic-bezier(.26,.68,.35,1)'},
+    {transform:'scale(1.004)',opacity:1,offset:.81,easing:'ease-in-out'},
     {transform:'scale(1)',opacity:1}
    ],timing),
    layer.querySelector('.return-plus svg').animate([
     {transform:'rotate(0) scale(.91)',easing:'cubic-bezier(.18,.65,.28,1)'},
-    {transform:'rotate(94deg)',offset:.73,easing:'ease-in-out'},
-    {transform:'rotate(90deg)'}
+    {transform:'rotate(12deg) scale(1.07)',offset:.42,easing:'cubic-bezier(.27,.8,.46,1)'},
+    {transform:'none'}
    ],timing),
    layer.querySelector('.plus-shade').animate([
     {opacity:0,easing:'ease-out'},{opacity:1,offset:.72},{opacity:1}
-   ],timing)
+   ],timing),
+   // Delay fine text until the card is large enough to read. The same
+   // tracks run backwards on collapse, including on interrupted taps.
+   ...[...sheet.children].map(node=>node.animate([
+    {opacity:0,offset:0},{opacity:0,offset:.12},{opacity:1,offset:.45},{opacity:1}
+   ],timing))
   ]
  }
  function open(){

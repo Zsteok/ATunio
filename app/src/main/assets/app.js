@@ -28,52 +28,32 @@ function toast(s,reverse){
 }
 const layer=$('aside')
 const motionOK=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches && !!sheet.animate
-let exitMotion
-
 function finishExit(){
  if(!layer.classList.contains('leaving'))return
  layer.hidden=true
- if(plusMotion.isPlus()){
-  plusMotion.clear()
-  releaseFocus()
- }
- layer.classList.remove('leaving')
- exitMotion?.cancel()
- layer.inert=false
+ dialogMotion.reset()
+ if(plusMotion.isPlus())plusMotion.clear()
+ layer.classList.remove('leaving','searching')
  sheet.replaceChildren()
- sheet.classList.remove('editor','prompt')
+ sheet.classList.remove('editor','prompt','searching','nested')
+ releaseFocus()
  if(pendingInbox)queueMicrotask(showPendingInbox)
-}
-function presentDialog(nested){
- if(!motionOK())return
- for(const a of sheet.getAnimations())a.cancel()
- if(plusMotion.isPlus()){
-  if(!nested)return plusMotion.open()
-  plusMotion.reset()
- }
- if(!nested)layer.animate([{opacity:0},{opacity:1}],{duration:210,easing:'ease-out'})
- sheet.animate([
-  {transform:nested?'scale(.96)':'scale(.88)',opacity:0,offset:0,easing:'cubic-bezier(.12,.57,.3,.97)'},
-  {transform:'scale(1.012)',opacity:1,offset:.59,easing:'ease-in-out'},
-  {transform:'scale(.998)',opacity:1,offset:.84,easing:'ease-out'},
-  {transform:'scale(1)',opacity:1}
- ],{duration:nested?255:345})
 }
 function exitDialog(){
  layer.classList.add('leaving')
+ if(!motionOK())return finishExit()
  if(plusMotion.isPlus()){
-  if(!motionOK())return finishExit()
+  dialogMotion.reset()
   return plusMotion.close()
  }
- layer.hidden=true
- layer.inert=true
- if(!motionOK()){finishExit();return}
- const current=getComputedStyle(sheet).transform
- for(const a of sheet.getAnimations())a.cancel()
- for(const a of layer.getAnimations())a.cancel()
- sheet.animate([{transform:current},{transform:'scale(.94)'}],{duration:180,easing:'ease-in',fill:'forwards'}).onfinish=e=>e.target.cancel()
- exitMotion=layer.animate([{opacity:1},{opacity:0}],{duration:180,easing:'ease-in',fill:'forwards'})
- exitMotion.onfinish=finishExit
+ dialogMotion.close()
+}
+function setSheetMode(editor,prompt,searching){
+ sheet.classList.toggle('editor',editor)
+ sheet.classList.toggle('prompt',prompt)
+ sheet.classList.toggle('searching',searching)
+ sheet.classList.toggle('nested',stack.length>0)
+ layer.classList.toggle('searching',searching)
 }
 function presetPicker(){
  const field=$('form').elements.carrier,cycle=+$('form').elements.cycle_days.value
@@ -98,10 +78,13 @@ function datePicker(){
  drawMonth()
 }
 function moveMonth(step){
+ const before=sheet.offsetHeight
  const d=new Date(shownMonth+'-01T00:00:00Z')
  d.setUTCMonth(d.getUTCMonth()+step)
  shownMonth=d.toISOString().slice(0,7)
  drawMonth()
+ animateMonth($('.dates'),step)
+ dialogMotion.resizeCard(before)
 }
 function drawMonth(){
  const [y,m]=shownMonth.split('-').map(Number),now=today()
@@ -260,19 +243,25 @@ for(const event of ['pointerup','pointercancel','lostpointercapture'])dock.addEv
 
 
 const stack=[]
-let origin=null
+let origin=null,originRing=false
 function closeSheet(){
  if(layer.hidden||layer.classList.contains('leaving'))return
  sheetObserver.disconnect()
  stack.length=0
- const anchored=plusMotion.isPlus()
  exitDialog()
- if(!anchored)releaseFocus()
 }
 function releaseFocus(){
  $('header').inert=main.inert=dock.inert=false
- if(origin?.isConnected)origin.focus({preventScroll:true})
+ const target=origin
  origin=null
+ if(!target?.isConnected)return
+ // WebView can carry the input's focus-visible state back to a tapped
+ // control. Restore focus, but only restore a ring if it was there before.
+ if(!originRing&&target.matches('button')){
+  target.classList.add('touch-return')
+  target.addEventListener('blur',()=>target.classList.remove('touch-return'),{once:true})
+ }
+ target.focus({preventScroll:true})
 }
 function dismiss(){
  if(layer.hidden||layer.classList.contains('leaving'))return
@@ -282,9 +271,9 @@ function dismiss(){
    return
  }
  if(!stack.length)return closeSheet()
+ const previous=dialogMotion.current()
  const last=stack.pop()
- sheet.classList.toggle('editor',last.editor)
- sheet.classList.toggle('prompt',last.prompt)
+ setSheetMode(last.editor,last.prompt,last.searching)
  sheet.replaceChildren(...last.nodes)
  if(last.day!==today())refreshDialogDay()
  const wheels=sheet.querySelectorAll('.wheel')
@@ -294,34 +283,40 @@ function dismiss(){
  observeSheet()
  $('#dialog-title').focus({preventScroll:true})
  if($('#number-form'))previewDates()
- presentDialog(true)
+ dialogMotion.present(previous,true)
 }
-function show(title,body,footer=''){
+function show(title,body,footer='',type=''){
  finishExit()
  $('output').hidden=true
- if(!$('aside').hidden){
-   stack.push({nodes:[...sheet.childNodes],day:today(),wheels:[...sheet.querySelectorAll('.wheel')].map(w=>w.scrollTop),scroll:$('.sheet-body').scrollTop,editor:sheet.classList.contains('editor'),prompt:sheet.classList.contains('prompt'),callback})
- }else origin=document.activeElement
+ const previous=layer.hidden?null:dialogMotion.current()
+ if(previous){
+   stack.push({searching:sheet.classList.contains('searching'),nodes:[...sheet.childNodes],day:today(),wheels:[...sheet.querySelectorAll('.wheel')].map(w=>w.scrollTop),scroll:$('.sheet-body').scrollTop,editor:sheet.classList.contains('editor'),prompt:sheet.classList.contains('prompt'),callback})
+ }else{
+  origin=document.activeElement
+  originRing=!!origin?.matches('button:focus-visible:not(.touch-return)')
+ }
  $('header').inert=main.inert=$('nav').inert=true
- sheet.classList.toggle('editor',!!footer)
- sheet.classList.toggle('prompt',body.startsWith('<p>'))
- sheet.innerHTML='<div class="between sheet-head"><h2 id="dialog-title" tabindex="-1">'+esc(title)+'</h2><button type="button" class="round glass" aria-label="'+t("关闭")+'" onclick="dismiss()">'+icon('x')+'</button></div><div class="sheet-pane"><div class="sheet-body" tabindex="-1">'+body+'</div><div class="edge top" aria-hidden="true"></div><div class="edge bottom" aria-hidden="true"></div></div>'+footer
+ setSheetMode(!!footer,body.startsWith('<p>'),type==='search')
+ const nested=stack.length>0
+ sheet.innerHTML='<div class="between sheet-head"><h2 id="dialog-title" tabindex="-1">'+esc(title)+'</h2><button type="button" class="round glass" aria-label="'+t(nested?'返回':'关闭')+'" onclick="dismiss()">'+icon(nested?'previous':'x')+'</button></div><div class="sheet-pane"><div class="sheet-body" tabindex="-1">'+body+'</div><div class="edge top" aria-hidden="true"></div><div class="edge bottom" aria-hidden="true"></div></div>'+footer
  $('aside').hidden=false
  observeSheet()
  $('#dialog-title').focus({preventScroll:true})
- presentDialog(stack.length>0)
+ dialogMotion.present(previous)
 }
 function ask(title,body,label,fn){
- show(title,'<p>'+esc(body)+'</p><button class="big primary" onclick="callback()">'+label+'</button><button class="big" onclick="dismiss()">' + t('取消') + '</button>')
+ const message=esc(body).replace(/\d{1,4}[年月日]/g,part=>'<span class="date-part">'+part+'</span>')
+ show(title,'<p>'+message+'</p><button class="big primary" onclick="callback()">'+label+'</button><button class="big" onclick="dismiss()">' + t('取消') + '</button>')
  callback=fn
 }
 document.addEventListener('keydown',e=>{
+ if(e.target?.matches?.('button.touch-return'))e.target.classList.remove('touch-return')
  if(e.key==='Escape'&&!$('aside').hidden){e.preventDefault();dismiss()}
 })
 // Keep the soft keyboard in place while returning to the add button.
 // Otherwise its resize can move the target out from under the pointer.
 layer.addEventListener('mousedown',e=>{
- if(plusMotion.isPlus()&&e.target.closest('.return-plus,.sheet-head button,.plus-shade'))e.preventDefault()
+ if(e.target.closest('.return-plus,.sheet-head button,.plus-shade,.find-tools button'))e.preventDefault()
 })
 // A key held during the exit must not submit the draft twice or edit it
 // while it is no longer visible. Leave the floating toggle available.
@@ -339,7 +334,7 @@ function keepVisible(){
  if(!scroller)return
  if(layer.classList.contains('leaving'))return
  const box=scroller.getBoundingClientRect(),field=el.getBoundingClientRect()
- const error=el.nextElementSibling?.matches('.error')?el.nextElementSibling:null
+ const error=el.hasAttribute('aria-invalid')?scroller.querySelector('.error'):null
  const bottom=error?error.getBoundingClientRect().bottom:field.bottom
  const height=bottom-field.top
  const inset=Math.max(0,Math.min(14,(box.height-height)/2))
@@ -378,13 +373,23 @@ function save(next,msg,rev=true,recover=false){
 }
 function revert(){if(undo)save(undo,t('已撤销'),false)}
 function goBack(){if(layer.classList.contains('leaving'))return;if(!$('aside').hidden)dismiss();else if(page)go(0);else native?.leave()}
+let pageMotion
 function go(n){
+ const previous=page
+ const switching=n!==page&&layer.hidden
  if(n===1&&page!==1)resetCalendar()
  page=n
  closeSheet()
  render()
  main.scrollTop=0
  syncEdges()
+ pageMotion?.cancel()
+ if(switching&&motionOK()){
+  pageMotion=main.animate([
+   {opacity:.78,transform:'translateX('+(n>previous?11:-11)+'px)'},
+   {opacity:1,transform:'none'}
+  ],{duration:205,easing:'cubic-bezier(.22,.77,.24,1)'})
+ }
 }
 const phone=c=>c.phone?(mask?'•••• '+(asDigits(c.phone)||c.phone).slice(-4):c.phone):durationText(c.cycle_days)
 const dueLabel=c=>due(c).slice(0,4)===today().slice(0,4)?md(due(c)):fmtDate(due(c))
@@ -447,7 +452,9 @@ function edit(i=-1){
  form.dataset.autoDate=i<0?'yes':'no'
  function clearError(){
    form.querySelector('.error')?.remove()
-   form.querySelector('[aria-invalid]')?.removeAttribute('aria-invalid')
+   const invalid=form.querySelector('[aria-invalid]')
+   invalid?.removeAttribute('aria-invalid')
+   invalid?.removeAttribute('aria-describedby')
  }
  previewDates()
  form.oninput=e=>{
@@ -463,8 +470,12 @@ function edit(i=-1){
    const field=key==='last_action_date'?$('#dateValue').parentElement:form.elements.namedItem(key)
    field.setAttribute('aria-invalid','true')
    const hint=document.createElement('span')
-   hint.className='error';hint.setAttribute('role','alert');hint.textContent=msg
-   field.after(hint);field.focus()
+   hint.className='error';hint.id='field-error';hint.setAttribute('role','alert');hint.textContent=msg
+   field.setAttribute('aria-describedby',hint.id)
+   const pair=field.closest('.flex')
+   const block=pair&&getComputedStyle(pair).display!=='block'?pair:field
+   block.after(hint)
+   field.focus({preventScroll:true})
    requestAnimationFrame(()=>field.matches('input')?keepVisible():field.scrollIntoView({block:'center'}))
  }
  form.onsubmit=e=>{
@@ -473,6 +484,7 @@ function edit(i=-1){
  let x=Object.fromEntries(new FormData(e.target))
  x.carrier=x.carrier.trim();x.name=x.name.trim()||x.carrier
  clearError()
+ previewDates()
  if(!x.carrier)return invalid('carrier',t('请选择预设或填写运营商'))
  if(!form.elements.last_action_date.validity.valid)return invalid('last_action_date',t('请输入有效日期，不能晚于今天'))
  if(!form.elements.cycle_days.validity.valid)return invalid('cycle_days',t('周期须为 1 至 3650 的整数'))

@@ -14,6 +14,7 @@
 | [records.js](../app/src/main/assets/records.js) | 导入校验、去重、恢复和日历导出 | Import validation, deduplication, recovery and ICS export |
 | [i18n.js](../app/src/main/assets/i18n.js) · [messages.js](../app/src/main/assets/messages.js) | 八种语言、日期和界面用语 | Eight locales, date formatting and interface copy |
 | [dock-glass.js](../app/src/main/assets/dock-glass.js) · [tab-lens.js](../app/src/main/assets/tab-lens.js) | 导航栏折射、拖动和回弹 | Refraction, dragging and spring motion |
+| [dialog-motion.js](../app/src/main/assets/dialog-motion.js) · [dialogs.css](../app/src/main/assets/dialogs.css) | 搜索、弹窗转场、表单排版与键盘适配 | Search layout, shared dialog surface, field alignment and keyboard resizing |
 | [plus-motion.js](../app/src/main/assets/plus-motion.js) | 加号弹窗开合、反向与键盘适配 | Reversible editor transitions and keyboard resizing |
 
 ## 构建和回归 · Build and regression tests
@@ -29,6 +30,8 @@ On Windows use `.\gradlew.bat` with JDK 17 and configure the Android SDK in Andr
 
 - [JVM tests](../app/src/test/java/app/atunio/mobile) cover time-zone transitions, leap days, delayed alarms, channel availability, UTF-8 and the 2 MiB import limit
 - [Browser checks](../checks/run.cjs) cover record round trips, corrupted input, midnight rollover, pending drafts, 1,750 seeded navigation steps, search, localization, punctuation, lens motion, glass sampling, long presses, popup reversal and short viewports
+- [弹窗测试](../checks/transitions.cjs)用模拟号码检查输入框位置、遮号匹配、筛选和滚动位置恢复、动画中途返回、玻璃位移图复用与减少动态效果
+- [Transition checks](../checks/transitions.cjs) use fictional numbers to exercise keyboard resizing, masked search, filter and scroll restoration, interrupted animations, glass reuse and reduced motion
 - `node checks/screenshots.cjs` regenerates documentation images from fictional cards in isolated Chrome contexts
 
 ## 真机验证 · Device checks
@@ -42,7 +45,10 @@ On Windows use `.\gradlew.bat` with JDK 17 and configure the Android SDK in Andr
 3. 连点 **＋**，打开键盘，进入日期选择，再按系统返回，检查草稿和按钮位置
 
    Reverse the editor mid-animation, open the keyboard and date picker, then use Back and check the draft and button position
-4. 仅在独立测试设备或模拟器上用虚构号码验证权限拒绝与恢复、重启重排、通知点击和文件选择器
+4. 打开搜索并切换「全部」与「待处理」，输入关键词、打开详情再返回，检查关键词、筛选和滚动位置 打开和关闭键盘时留意输入框的位置
+
+   Type a query, switch between All and Due soon, open a result and go back to verify the query, filter and scroll position, then check that the field stays in place as the keyboard moves
+5. 仅在独立测试设备或模拟器上用虚构号码验证权限拒绝与恢复、重启重排、通知点击和文件选择器
 
    Use a dedicated test device or emulator and fictional records to check permission denial and regrant, reboot scheduling, notification taps and document providers
 
@@ -57,6 +63,14 @@ Browser checks simulate the Android bridge and cannot verify system notification
 The glass effect samples the live backdrop and rebuilds displacement maps on geometry changes, with a fade that keeps scrolling text out of the header controls
 
 Older WebView releases may render simpler effects
+
+搜索框固定在面板顶部，键盘只改变结果列表可用高度 弹窗内切换页面时仅缩放背景，文字保持原有字号 弹窗打开期间暂停重算底栏折射图，关闭后根据最终尺寸更新，最多保留最近三组尺寸
+
+The search field stays at the top as the keyboard changes the space available to results
+
+During nested navigation the background changes size while text retains its natural scale
+
+The dock defers filter updates until dismissal and caches up to three sets of dimensions
 
 日历导出采用本地浮动时间，使用 [RFC 5545](https://www.rfc-editor.org/rfc/rfc5545.html#section-3.1) 规定的换行和转义规则
 

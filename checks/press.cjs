@@ -21,6 +21,12 @@ async function exercise(browser,colorScheme){
     }
     // Sample empty pixels between label and trailing value, away from scaling glyphs.
     async function hold(selector,fraction=.6){
+      // Compare the same page position on both sides of the press. A tab
+      // change can still be translating the page when its click returns.
+      await p.locator('main').evaluate(async main=>{
+        await Promise.allSettled(main.getAnimations().map(a=>a.finished))
+        await new Promise(requestAnimationFrame)
+      })
       const el=p.locator(selector).first()
       const point=await center(selector,fraction)
       assert.ok(await el.evaluate((node,{x,y})=>node.contains(document.elementFromPoint(x,y)),point),'Target is obscured')

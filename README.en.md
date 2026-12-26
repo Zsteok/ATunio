@@ -6,12 +6,13 @@
 
 <p align="center"><strong>Offline renewal reminders for SIMs, eSIMs and virtual numbers</strong></p>
 <p align="center"><a href="README.md">简体中文</a> · English</p>
-<p align="center">Android 8.0+ · 2.1.2 · <a href="LICENSE">MIT</a></p>
+<p align="center">Android 8.0+ · 2.1.3 · <a href="LICENSE">MIT</a></p>
 
 <p align="center">
-  <img src="docs/images/en-home.jpg" width="31%" alt="Dark home screen with the next deadline and countdowns">
-  <img src="docs/images/en-agenda.jpg" width="31%" alt="Light calendar with reminder and due dates">
-  <img src="docs/images/en-add.jpg" width="31%" alt="Add a number from the floating plus button">
+  <img src="docs/images/en-home.jpg" width="23%" alt="Dark home screen with the next deadline and countdowns">
+  <img src="docs/images/en-agenda.jpg" width="23%" alt="Light calendar with reminder and due dates">
+  <img src="docs/images/en-search.jpg" width="23%" alt="Search with counts for All and Due soon">
+  <img src="docs/images/en-add.jpg" width="23%" alt="Add a number from the floating plus button">
 </p>
 
 ATunio calculates the next deadline from the last qualifying activity and the renewal interval, all on your Android device. No account or network connection is needed. The screenshots use fictional records
@@ -29,10 +30,11 @@ ATunio calculates the next deadline from the last qualifying activity and the re
 
 | Screen | What you can do |
 | --- | --- |
-| Home | See the nearest deadline, check progress, sort by name or due date and search by label, carrier or phone number |
+| Home | See the nearest deadline, check progress and sort by name or due date |
 | Agenda | Filter by month or date. Faint dots mark upcoming first reminders and solid dots mark deadlines |
 | History | Review confirmed activities by month and see counts for the past seven days, this month and all time |
 | Settings | Choose appearance, language and reminder time, mask numbers and manage backups |
+| Search | Find a label, carrier or number and switch to **Due soon** to see matches that need attention, then open a result and return without losing your query, filter or scroll position |
 | Bell | See all numbers in their reminder window, including those due today or overdue |
 
 - Choose Simplified Chinese, Traditional Chinese, English, Japanese, German, Spanish, French or Portuguese. Language and appearance can each follow the system

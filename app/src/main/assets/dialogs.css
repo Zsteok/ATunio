@@ -1,0 +1,212 @@
+/* One stationary blur per overlay. The moving surface never samples the page. */
+aside{
+ --panel:linear-gradient(140deg,#ffffff09,transparent 43%),rgb(24 24 27/.958);
+ --panel-shadow:inset 0 1px 0 #ffffff18,inset 0 -1px 0 #ffffff05,0 11px 36px #0004;
+ --fill:rgb(var(--ink)/.068);
+ --field:rgb(var(--ink)/.082);
+ --hairline:rgb(var(--ink)/.077)
+}
+.day aside{
+ --panel:linear-gradient(120deg,#ffffff7a,transparent 53%),rgb(246 246 249/.968);
+ --panel-shadow:inset 0 1px 0 #fff,0 13px 46px #0002,0 3px 9px #00000008;
+ --fill:rgb(var(--ink)/.054);
+ --field:rgb(var(--ink)/.063)
+}
+/* The stationary shade already samples the page. Avoid a second pass
+   over inactive list cards, while keeping the navigation optics live. */
+main[inert] .glass,header[inert] .glass{backdrop-filter:none;-webkit-backdrop-filter:none}
+.plus-shade{
+ display:block;position:absolute;inset:0;
+ background:rgb(0 0 0/.27);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)
+}
+section.glass,.day section.glass,.dialog-surface{
+ background:var(--panel);box-shadow:var(--panel-shadow);
+ backdrop-filter:none;-webkit-backdrop-filter:none;
+ border-radius:30px
+}
+.from-plus{--panel:linear-gradient(136deg,#29292c,#151517 46%,#1c1c20)}
+.day .from-plus{--panel:linear-gradient(140deg,#fff,#f5f5f8 52%,#f8f8fa)}
+.dialog-surface{position:fixed;pointer-events:none;transform-origin:left top}
+aside section.glass.switching{background:none;box-shadow:none}
+aside.leaving :is(.plus-shade,section,section *){pointer-events:none}
+.sheet-head{padding:9px 12px 7px;grid-template-columns:44px minmax(0,1fr) 44px;gap:0}
+.sheet-head h2{grid-row:1;font-size:18px;line-height:1.28;padding:0;letter-spacing:-.01em}
+.sheet-head .round{grid-row:1}
+@media(max-width:355px){
+ html:not(:lang(zh)):not(:lang(ja)) section .sheet-head h2{font-size:clamp(15px,4.75vw,17px)}
+}
+.sheet-head .round svg{width:33px;height:33px;padding:7px}
+.sheet-head .round svg path{stroke-width:2}
+section.nested .sheet-head .round{grid-column:1}
+.sheet-body{padding-top:4px;padding-bottom:18px}
+.sheet-body .line{line-height:1.42}
+.sheet-body .line>span{display:flex;align-items:center;justify-content:flex-end;gap:7px}
+.sheet-body div.line>span{display:block;text-align:right}
+.sheet-body div.line{align-items:baseline;padding-block:12px;min-height:45px}
+.sheet-body .identity{margin-top:2px;margin-bottom:10px}
+.sheet-body .identity .grow{overflow-wrap:anywhere}
+.sheet-body .identity strong{line-height:1.3}
+.sheet-body .identity p{line-height:1.4}
+.sheet-foot{padding:10px var(--pad) 14px}
+section.prompt .sheet-body{padding-top:0}
+section.prompt p{margin:3px 0 12px;line-height:1.5}
+section.prompt .date-part{white-space:nowrap}
+.big.danger{margin-top:5px}
+.sheet-body>.flex{align-items:stretch}
+.sheet-body .flex>.big{display:flex;align-items:center;justify-content:center;gap:6px}
+.sheet-body .flex>.big svg{width:19px;height:19px;flex:none;margin:0}
+.sheet-pane{mask-image:linear-gradient(to bottom,rgb(0 0 0 / calc(1 - var(--above))),black min(18px,16%),black max(calc(100% - 21px),84%),rgb(0 0 0 / calc(1 - var(--below))))}
+.sheet-pane .edge{display:none}
+
+/* Put paired inputs on the same baseline even with longer field labels.
+   Keep validation below the row it describes without displacing its neighbour. */
+#number-form :is(label,.picker-title){
+ font-size:13px;line-height:1.38;color:var(--detail);font-weight:510;margin-top:10px
+}
+#number-form .picker-title:first-child{margin-top:0}
+#number-form :is(input,textarea,.picker){
+ margin-top:4px;min-height:44px;padding:9px 12px;line-height:1.35;font-size:16px;font-weight:400;border-radius:15px
+}
+#number-form .picker :is(svg,span){flex-shrink:0}
+#number-form .picker span{min-width:0;flex-shrink:1}
+#number-form .picker svg{opacity:.78}
+#number-form #preview{margin-top:12px}
+@supports (grid-template-rows:subgrid){
+ form .flex{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;align-items:stretch}
+ form .flex label{display:grid;grid-template-rows:subgrid;grid-row:span 3;align-items:end}
+ form .flex label input{grid-row:2}
+ form .flex label .error{grid-row:3;align-self:start}
+}
+@media(max-height:300px){
+ .from-plus #number-form :is(input,textarea,.picker){min-height:40px;padding-block:7px}
+}
+@media(max-width:355px){
+ section.glass{--pad:14px}
+ #number-form :is(label,.picker-title){font-size:12.5px}
+ #number-form :is(input,textarea,.picker){padding-inline:10px;font-size:15px}
+}
+@media(max-width:315px){
+ #number-form .flex{display:block}
+}
+#number-form .error{font-size:13px;line-height:1.4;font-weight:560;padding-inline:2px;overflow-wrap:anywhere}
+#number-form [aria-invalid=true]{box-shadow:inset 0 0 0 1.5px rgb(var(--ink)/.42);background-color:rgb(var(--ink)/.105)}
+@media(max-height:310px){#number-form .error{font-size:12px;line-height:1.24}}
+@media(min-width:316px) and (max-width:355px){
+ #number-form .picker{min-height:42px}
+ #number-form .picker-title,#number-form label{margin-top:9px}
+}
+
+/* Pin the query to the top edge so the keyboard only changes list capacity. */
+aside.searching{
+ align-items:flex-start;--gutter:clamp(10px,3.6vw,22px);--gap:12px;
+ padding:var(--gap) var(--gutter)
+}
+section.glass.searching{
+ --pad:12px;--control:44px;
+ width:min(100%,446px);max-height:min(100%,654px);border-radius:32px
+}
+.searching .sheet-head{
+ position:absolute;z-index:1;right:var(--pad);top:var(--pad);
+ padding:0;display:block;width:var(--control);height:var(--control)
+}
+.searching .sheet-head h2{
+ position:absolute;right:0;width:max-content;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.searching .sheet-head .round{width:100%;height:100%}
+body .searching .sheet-head .round svg{width:100%;height:100%;padding:12px;background:var(--field)}
+.find-tools{flex:none;padding:var(--pad) var(--pad) 0}
+.query{
+ display:flex;align-items:center;gap:7px;position:relative;
+ padding:0 0 0 13px;margin-right:calc(var(--control) + 9px);height:var(--control);
+ border-radius:24px;background:var(--field);transition:background-color .15s
+}
+.query:focus-within{background-color:rgb(var(--ink)/.107)}
+.query>svg{width:20px;height:20px;color:var(--detail)}
+#query,#query:focus,#query:focus-visible{
+ appearance:none;-webkit-appearance:none;
+ margin:0;flex:1 1 0;min-width:0;width:0;height:100%;min-height:0;
+ padding:0 8px 0 0;font-size:15px;line-height:1.25;
+ background:transparent;border-radius:0;outline:none;box-shadow:none;
+ text-overflow:ellipsis;caret-color:var(--selected)
+}
+#query::-webkit-search-decoration,#query::-webkit-search-cancel-button{display:none;-webkit-appearance:none}
+#query::placeholder{color:rgb(var(--ink)/.57);text-overflow:ellipsis}
+.query .round{height:100%;width:38px;display:grid;place-items:center}
+.query .round svg{width:19px;height:19px;padding:3px;background:rgb(var(--ink)/.42);color:rgb(var(--base));border-radius:50%;stroke-width:2.8}
+.choices{
+ --choice:0;position:relative;display:grid;grid-template-columns:1fr 1fr;
+ margin:11px 1px 0;padding:3px;min-height:38px;border-radius:24px;
+ background:rgb(var(--ink)/.055)
+}
+.choices:before{
+ content:"";position:absolute;inset:3px auto 3px 3px;width:calc(50% - 3px);
+ border-radius:21px;background:linear-gradient(#ffffff09,transparent),#3c3c40;
+ box-shadow:0 1px 5px #0002,inset 0 1px #ffffff0c;
+ transform:translateX(calc(var(--choice)*100%));
+ transition:transform .26s cubic-bezier(.22,.83,.28,1)
+}
+.day .choices:before{background:#fff;box-shadow:0 1px 5px #00000017}
+.choices button{
+ position:relative;min-width:0;padding:4px;
+ display:flex;align-items:center;justify-content:center;gap:6px;
+ font-size:14px;line-height:1.3;font-weight:500;color:var(--detail);overflow-wrap:anywhere
+}
+.choices button[aria-pressed=true]{font-weight:630;color:rgb(var(--ink))}
+.choices small{font-size:12px;line-height:1;margin:0;color:inherit;font-weight:500;font-variant-numeric:tabular-nums;opacity:.79;flex:none}
+.searching .sheet-pane{margin-top:8px}
+.searching .sheet-body{padding:0 12px 9px;overscroll-behavior:contain}
+#matches .row{
+ padding:10px 5px 10px 6px;gap:10px;margin:0;min-height:66px;border-radius:17px;
+ background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none
+}
+#matches .row+.row:before{content:"";position:absolute;top:0;left:52px;right:7px;height:1px;background:var(--hairline)}
+#matches .row .dial{display:grid;width:36px;height:36px;background:var(--fill)}
+#matches .row .dial svg+svg{width:17px;height:17px}
+#matches .row .grow b{font-size:15px;line-height:1.32;font-weight:590}
+#matches .row .grow small{font-size:12px;line-height:1.4;margin-top:4px}
+#matches .time-left{max-width:46%}
+#matches .time-left .days{font-size:17px}
+#matches .time-left .deadline{margin-top:4px}
+#matches .time-left .days span{font-size:12px}
+#matches .state{background:none;padding:0;color:var(--detail);font-weight:500!important}
+#matches .state:only-child{color:rgb(var(--ink));font-weight:620!important;font-size:14px}
+#matches .search-empty{
+ min-height:142px;display:flex;flex-direction:column;gap:9px;
+ align-items:center;justify-content:center;text-align:center;padding:20px 8px
+}
+.search-empty>svg{width:27px;height:27px;opacity:.57;stroke-width:1.55}
+.search-empty p{color:var(--detail);margin:0}
+#inbox .sim-row{box-shadow:none;background:var(--faint);border-radius:20px;backdrop-filter:none}
+#inbox .sim-row:last-child{margin-bottom:0}
+@media(max-width:350px){
+ section.glass.searching{--pad:10px}
+ #matches .row{gap:7px;padding-inline:3px}
+ #matches .row .dial{width:32px;height:32px}
+ #matches .row+.row:before{left:42px}
+ .choices button{font-size:13px;gap:4px}
+ #query{font-size:14px}
+}
+@media(max-width:305px){
+ #matches .row .dial{display:none}
+ #matches .row+.row:before{left:3px}
+ .query>svg{display:none}
+}
+@media(max-height:500px){
+ .sheet-head{padding-block:5px}
+ .sheet-foot{padding-block:7px}
+ .searching .sheet-head{padding-block:0}
+}
+@media(max-height:325px){
+ aside.searching{--gap:6px}
+ section.glass.searching{--pad:8px;--control:40px;border-radius:27px}
+ .choices{min-height:34px;margin-top:7px}
+ .searching .sheet-pane{margin-top:4px}
+ #matches .row{min-height:55px;padding-block:7px}
+ #matches .search-empty{min-height:80px;padding-block:10px;gap:4px}
+ .search-empty>svg{display:none}
+}
+@media(prefers-reduced-transparency:reduce){
+ .plus-shade{backdrop-filter:none;-webkit-backdrop-filter:none}
+ aside{--panel:#19191b}
+ .day aside{--panel:#f8f8fa}
+}

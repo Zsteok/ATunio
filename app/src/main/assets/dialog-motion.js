@@ -80,7 +80,7 @@ const dialogMotion=(()=>{
     {transform:'none'}
    ],{duration:search?245:275})
   ]
-  entrance[2].onfinish=()=>sheet.classList.remove('arriving')
+  onSheetMotionEnd(entrance[2],()=>sheet.classList.remove('arriving'))
   // Give the surface a head start so its text never doubles up with the list.
   const ticket=route
   queueMicrotask(()=>{
@@ -137,14 +137,14 @@ const dialogMotion=(()=>{
     }
    }
   }
-  panel.onfinish=resetSwap
+  onSheetMotionEnd(panel,resetSwap)
  }
  function close(){
   if(surface.isConnected){
    // A quick second back press can arrive while the shared card is moving.
    // Let it finish under a fade instead of jumping to its destination.
    exit.push(layer.animate({opacity:[1,0]},{duration:135,fill:'both',easing:'ease-out'}))
-   exit[0].onfinish=finishExit
+   onSheetMotionEnd(exit[0],finishExit)
    return
   }
   const transform=getComputedStyle(sheet).transform
@@ -160,7 +160,7 @@ const dialogMotion=(()=>{
   exit=[sheet.animate([{transform,opacity},{transform:startTransform||'scale(.955)',opacity:0}],timing),
     shade().animate({opacity:[dim,0]},timing)]
   for(const [el,value] of alpha)exit.push(el.animate({opacity:[value,0]},{duration:120,fill:'both',easing:'ease-in'}))
-  exit[0].onfinish=finishExit
+  onSheetMotionEnd(exit[0],finishExit)
  }
  function resizeCard(before,scopeChange=false,pending=false){
   clearResults()
@@ -169,7 +169,7 @@ const dialogMotion=(()=>{
   const duration=185
   if(Math.abs(before-after)>1){
    heightTrack=sheet.animate({height:[before+'px',after+'px']},{duration,easing:ease})
-   heightTrack.onfinish=()=>{heightTrack=null;syncSheet()}
+   onSheetMotionEnd(heightTrack,()=>{heightTrack=null;syncSheet()})
   }
   if(scopeChange){
    resultTrack=$('#matches').animate([

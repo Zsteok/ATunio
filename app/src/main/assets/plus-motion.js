@@ -1,3 +1,16 @@
+// Release hit testing in the completion microtask, before painting the
+// last frame. The finish event can arrive a frame later. Keep it as a
+// fallback for older WebViews, and ignore callbacks from interrupted runs.
+function onSheetMotionEnd(track,done){
+ const finish=()=>{
+  if(track.onfinish!==finish||track.playState!=='finished')return
+  track.onfinish=null
+  done()
+ }
+ track.onfinish=finish
+ track.finished?.then(finish,()=>{})
+}
+
 // Keep the action accessible within the dialog while the dock is inert.
 function openFromPlus(trigger){
  if(unreadable!==null){go(0);toast(t('保留原始数据'));return}
@@ -70,9 +83,9 @@ const plusMotion=(()=>{
   layer.classList.add('opening')
   if(!tracks.length)build()
   else for(const a of tracks){a.playbackRate=1;a.play()}
-  tracks[0].onfinish=()=>{
+  onSheetMotionEnd(tracks[0],()=>{
    if(!layer.classList.contains('leaving'))layer.classList.remove('opening')
-  }
+  })
  }
  function close(){
   // Retain the current size through adjustResize. A keyboard retracting
@@ -85,11 +98,11 @@ const plusMotion=(()=>{
    for(const a of tracks)a.currentTime=a.effect.getTiming().duration
   }
   if(tracks[0].currentTime===0)return finishExit()
-  tracks[0].onfinish=finishExit
   for(const a of tracks){
    a.playbackRate=-1.42
    a.play()
   }
+  onSheetMotionEnd(tracks[0],finishExit)
  }
  return {isPlus,open,close,clear,reset}
 })()

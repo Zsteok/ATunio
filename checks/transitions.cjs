@@ -73,6 +73,44 @@ async function check(browser,width,height,compact,colorScheme,reducedMotion){
    assert.deepEqual(sizes[0],sizes[1],'Search results changed height during entry with '+n+' rows')
    await idle()
   }
+  // A finished animation and its 'finish' event can be a frame apart.
+  // At the first completed frame the controls must already be interactive.
+  const hits=await run(async()=>{
+   async function complete(){
+    await Promise.resolve()
+    const running=layer.getAnimations({subtree:true}).filter(a=>Number.isFinite(a.effect.getTiming().iterations))
+    for(const a of running)a.finish()
+    await Promise.allSettled(running.map(a=>a.finished))
+   }
+   const reachable=selector=>{
+    const el=$(selector)
+    if(!el)return false
+    const b=el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+   }
+   const row='#inbox .row'
+   alerts()
+   const during=reachable(row)
+   await complete()
+   const inbox=reachable(row)
+   $(row).click()
+   await complete()
+   const details=reachable('section .big.primary')
+   dismiss()
+   await complete()
+   const restored=reachable(row)
+   closeSheet()
+   await complete()
+   const page=layer.hidden&&reachable('.create')
+   $('.create').click()
+   await complete()
+   const editor=reachable('#number-form .picker')
+   togglePlus()
+   await complete()
+   return {during,inbox,details,restored,page,editor,closed:layer.hidden&&!main.inert}
+  })
+  assert.deepEqual(hits,{during:reducedMotion==='reduce',inbox:true,details:true,restored:true,page:true,editor:true,closed:true})
+  await idle()
   const baseline=await run(()=>window.mapBuilds)
   const optics=()=>run(()=>[getComputedStyle($('main .sim-row')).backdropFilter,
    getComputedStyle(dock,'::before').backdropFilter,getComputedStyle($('.header-glass')).backdropFilter])
